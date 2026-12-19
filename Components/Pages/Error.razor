@@ -1,0 +1,41 @@
+@page "/Error"
+@layout Layout.MainLayout
+@using System.Diagnostics
+
+<PageTitle>Something Went Wrong &mdash; Studify</PageTitle>
+
+<section class="py-5 my-4">
+    <div class="studify-container text-center py-5">
+        <div class="mb-3">
+            <img src="/images/brand/studify-icon.png" alt="Studify" style="height:64px;width:64px;object-fit:contain;" />
+        </div>
+        <span class="section-eyebrow">500 &bull; Unexpected Error</span>
+        <h1 class="section-heading mb-3">Something went wrong on our end</h1>
+        <p class="section-lead mx-auto mb-4" style="max-width: 520px;">
+            We encountered an unexpected issue while processing your request. Please refresh the page or return to the scholarship directory.
+        </p>
+
+        @if (ShowRequestId)
+        {
+            <p class="small text-muted mb-4">
+                Support Reference ID: <code>@RequestId</code>
+            </p>
+        }
+
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="/" class="btn-studify-primary">Back to Home</a>
+            <a href="/scholarships" class="btn-studify-outline">Browse Scholarships</a>
+        </div>
+    </div>
+</section>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

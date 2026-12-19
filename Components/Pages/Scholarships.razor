@@ -1,0 +1,964 @@
+@page "/scholarships"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject IScholarshipService ScholarshipService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IBookmarkService BookmarkService
+
+<PageTitle>Browse Scholarships &mdash; Studify</PageTitle>
+
+<!-- ======================== DIRECTORY HEADER BANNER ======================== -->
+<section class="directory-banner">
+    <div class="studify-container directory-banner-inner">
+        <div class="banner-top-split">
+            <div class="banner-copy">
+                <div class="banner-eyebrow">
+                    <span class="banner-eyebrow-line" aria-hidden="true"></span>
+                    <span>VERIFIED SCHOLARSHIP DIRECTORY</span>
+                </div>
+                <h1 class="banner-headline">
+                    Explore Global <span class="banner-headline-accent">Scholarships</span>
+                </h1>
+                <p class="banner-lead">
+                    Search and filter verified government, university, and foundation awards with full eligibility details and direct official application links.
+                </p>
+            </div>
+
+            <div class="banner-stat-pill">
+                <span class="stat-pill-num">@(_results?.TotalCount ?? 0)</span>
+                <span class="stat-pill-label">Matching Scholarships</span>
+            </div>
+        </div>
+
+        <!-- Keyword Search Pill with Autocomplete Suggestions -->
+        <div class="directory-search-wrap" @onkeydown="HandleSearchKeyDown">
+            @if (_showSuggestions)
+            {
+                <div class="search-click-away" @onclick="CloseSuggestions" aria-hidden="true"></div>
+            }
+
+            <form class="directory-search-bar" @onsubmit="HandleKeywordSubmit" @onsubmit:preventDefault role="search" aria-label="Search scholarships by keyword">
+                <span class="dir-search-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7.5"></circle>
+                        <line x1="20.5" y1="20.5" x2="16.35" y2="16.35"></line>
+                    </svg>
+                </span>
+
+                <input id="dir-keyword-search"
+                       name="search"
+                       type="text"
+                       class="dir-search-input"
+                       placeholder="Search by scholarship title, university, field of study, or degree program..."
+                       aria-label="Keyword search"
+                       autocomplete="off"
+                       value="@_keywordDraft"
+                       @oninput="HandleKeywordInputAsync"
+                       @onfocus="HandleSearchFocusAsync" />
+
+                @if (!string.IsNullOrWhiteSpace(_keywordDraft))
+                {
+                    <button type="button"
+                            class="dir-clear-btn"
+                            title="Clear search keyword"
+                            aria-label="Clear search keyword"
+                            @onclick="ClearKeywordAsync">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                }
+
+                <button type="submit" class="dir-search-submit">Search</button>
+            </form>
+
+            @if (_showSuggestions && (_suggestions.Count > 0 || _isLoadingSuggestions))
+            {
+                <div class="autocomplete-panel" role="listbox" aria-label="Scholarship search suggestions">
+                    @if (_isLoadingSuggestions)
+                    {
+                        <div class="autocomplete-loading">Searching matching scholarships...</div>
+                    }
+                    else
+                    {
+                        @foreach (var item in _suggestions)
+                        {
+                            <button type="button"
+                                    role="option"
+                                    class="autocomplete-item"
+                                    @onclick="() => SelectSuggestion(item)">
+                                <CountryFlag Country="@item.Country" CssClass="flag-sm" />
+                                <div class="autocomplete-item-body">
+                                    <span class="autocomplete-title">@item.Title</span>
+                                    <span class="autocomplete-sub">@item.UniversityName &bull; @item.DegreeLevel &bull; @item.ScholarshipType</span>
+                                </div>
+                                <span class="autocomplete-arrow" aria-hidden="true">&rarr;</span>
+                            </button>
+                        }
+
+                        <div class="autocomplete-footer">
+                            <button type="button" class="autocomplete-search-all" @onclick="HandleKeywordSubmit">
+                                Search all results for &ldquo;@_keywordDraft.Trim()&rdquo; &rarr;
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Subtle Dual-Tone Bottom Accent Divider -->
+    <div class="directory-wave-wrap" aria-hidden="true">
+        <svg class="directory-wave-svg" viewBox="0 0 1440 42" preserveAspectRatio="none">
+            <path d="M0,4 C160,28 320,38 520,40 L0,42 Z" fill="#DF8618"></path>
+            <path d="M1120,40 C1230,28 1335,10 1440,6 L1440,12 C1338,16 1235,32 1132,42 Z" fill="#DF8618"></path>
+            <path d="M0,18 C150,34 310,40 500,41 L1100,41 C1230,33 1335,18 1440,15 L1440,42 L0,42 Z" fill="#133428"></path>
+        </svg>
+    </div>
+</section>
+
+<!-- ======================== MAIN DIRECTORY WORKSPACE ======================== -->
+<section class="directory-workspace">
+    <div class="studify-container">
+        <div class="directory-layout">
+            <!-- Left Side Filter Bar (Desktop Sticky) -->
+            <div class="desktop-sidebar-col d-none d-lg-block">
+                <ScholarshipFilterSidebar Options="_filterOptions"
+                                          Criteria="_criteria"
+                                          OnFiltersChanged="ApplyFilterCriteria"
+                                          OnReset="ResetAllFilters" />
+            </div>
+
+            <!-- Mobile Filter Drawer -->
+            @if (_mobileFiltersOpen)
+            {
+                <div class="mobile-filter-backdrop d-lg-none" @onclick="() => _mobileFiltersOpen = false" aria-hidden="true"></div>
+                <div class="mobile-filter-drawer d-lg-none" role="dialog" aria-modal="true" aria-label="Scholarship filters">
+                    <div class="mobile-drawer-topbar">
+                        <span class="mobile-drawer-heading">Filter Scholarships</span>
+                        <button type="button" class="mobile-drawer-close" aria-label="Close filters" @onclick="() => _mobileFiltersOpen = false">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="mobile-drawer-scroll">
+                        <ScholarshipFilterSidebar Options="_filterOptions"
+                                                  Criteria="_criteria"
+                                                  ShowHeader="false"
+                                                  OnFiltersChanged="HandleMobileFilterChange"
+                                                  OnReset="HandleMobileReset" />
+                    </div>
+                </div>
+            }
+
+            <!-- Right Column: Results Toolbar, Active Chips, Cards, Pagination -->
+            <div class="results-column">
+                <!-- Results Toolbar -->
+                <div class="results-toolbar">
+                    <div class="toolbar-left">
+                        <button type="button"
+                                class="mobile-filter-trigger d-inline-flex d-lg-none"
+                                @onclick="() => _mobileFiltersOpen = true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                            </svg>
+                            <span>Filters</span>
+                            @if (_criteria.ActiveFilterCount > 0)
+                            {
+                                <span class="trigger-badge">@_criteria.ActiveFilterCount</span>
+                            }
+                        </button>
+
+                        <p class="results-summary mb-0">
+                            @if (_isLoading)
+                            {
+                                <span>Searching scholarships...</span>
+                            }
+                            else if (_results is null || _results.TotalCount == 0)
+                            {
+                                <span>No scholarships found</span>
+                            }
+                            else
+                            {
+                                var start = ((_results.Page - 1) * _results.PageSize) + 1;
+                                var end = Math.Min(_results.Page * _results.PageSize, _results.TotalCount);
+                                <span>Showing <strong>@start&ndash;@end</strong> of <strong>@_results.TotalCount</strong> scholarships</span>
+                            }
+                        </p>
+                    </div>
+
+                    <div class="toolbar-right">
+                        <!-- Custom Studify Sort Dropdown -->
+                        <div class="sort-control" @onkeydown="HandleSortKeyDown">
+                            @if (_sortMenuOpen)
+                            {
+                                <div class="sort-click-away" @onclick="() => _sortMenuOpen = false" aria-hidden="true"></div>
+                            }
+                            <span class="sort-label">Sort:</span>
+                            <div class="custom-sort-wrap">
+                                <button type="button"
+                                        class="custom-sort-trigger @(_sortMenuOpen ? "is-open" : "")"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="@_sortMenuOpen"
+                                        @onclick="() => _sortMenuOpen = !_sortMenuOpen">
+                                    <span>@CurrentSortLabel</span>
+                                    <svg class="sort-chevron @(_sortMenuOpen ? "rotated" : "")" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </button>
+
+                                @if (_sortMenuOpen)
+                                {
+                                    <div class="custom-sort-panel" role="listbox" aria-label="Sort scholarships">
+                                        @foreach (var opt in _sortOptions)
+                                        {
+                                            var isSelected = CurrentSortValue == opt.Value;
+                                            <button type="button"
+                                                    role="option"
+                                                    aria-selected="@isSelected"
+                                                    class="custom-sort-option @(isSelected ? "selected" : "")"
+                                                    @onclick="() => SelectSortOption(opt.Value)">
+                                                <span>@opt.Label</span>
+                                                @if (isSelected)
+                                                {
+                                                    <svg class="sort-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                                    </svg>
+                                                }
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="view-toggle d-none d-sm-inline-flex" role="group" aria-label="Results layout">
+                            <button type="button"
+                                    class="view-btn @(!_isListView ? "active" : "")"
+                                    title="Grid view"
+                                    aria-label="Grid view"
+                                    @onclick="() => _isListView = false">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="7" height="7"></rect>
+                                    <rect x="14" y="3" width="7" height="7"></rect>
+                                    <rect x="14" y="14" width="7" height="7"></rect>
+                                    <rect x="3" y="14" width="7" height="7"></rect>
+                                </svg>
+                            </button>
+                            <button type="button"
+                                    class="view-btn @(_isListView ? "active" : "")"
+                                    title="List view"
+                                    aria-label="List view"
+                                    @onclick="() => _isListView = true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Filters Chips Bar -->
+                @if (_criteria.ActiveFilterCount > 0)
+                {
+                    <div class="active-chips-bar" aria-label="Active filters">
+                        @if (!string.IsNullOrWhiteSpace(_criteria.Search))
+                        {
+                            <button type="button" class="active-chip" @onclick="ClearKeywordAsync">
+                                <span>Search: &ldquo;@_criteria.Search&rdquo;</span>
+                                <span class="chip-x" aria-hidden="true">&times;</span>
+                            </button>
+                        }
+
+                        @foreach (var country in _criteria.Countries)
+                        {
+                            var c = country;
+                            <button type="button" class="active-chip" @onclick="() => RemoveListChip(_criteria.Countries, c)">
+                                <CountryFlag Country="@c" CssClass="flag-sm" />
+                                <span>@c</span>
+                                <span class="chip-x" aria-hidden="true">&times;</span>
+                            </button>
+                        }
+
+                        @foreach (var degree in _criteria.DegreeLevels)
+                        {
+                            var d = degree;
+                            <button type="button" class="active-chip" @onclick="() => RemoveListChip(_criteria.DegreeLevels, d)">
+                                <span>@d</span>
+                                <span class="chip-x" aria-hidden="true">&times;</span>
+                            </button>
+                        }
+
+                        @foreach (var type in _criteria.ScholarshipTypes)
+                        {
+                            var t = type;
+                            <button type="button" class="active-chip" @onclick="() => RemoveListChip(_criteria.ScholarshipTypes, t)">
+                                <span>@t</span>
+                                <span class="chip-x" aria-hidden="true">&times;</span>
+                            </button>
+                        }
+
+                        @foreach (var field in _criteria.FieldsOfStudy)
+                        {
+                            var f = field;
+                            <button type="button" class="active-chip" @onclick="() => RemoveListChip(_criteria.FieldsOfStudy, f)">
+                                <span>@f</span>
+                                <span class="chip-x" aria-hidden="true">&times;</span>
+                            </button>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(_criteria.LanguageProficiency))
+                        {
+                            <button type="button" class="active-chip" @onclick="RemoveLanguageChip">
+                                <span>Language: @_criteria.LanguageProficiency</span>
+                                <span class="chip-x" aria-hidden="true">&times;</span>
+                            </button>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(_criteria.University))
+                        {
+                            <button type="button" class="active-chip" @onclick="RemoveUniversityChip">
+                                <span>University: @_criteria.University</span>
+                                <span class="chip-x" aria-hidden="true">&times;</span>
+                            </button>
+                        }
+
+                        @if (_criteria.DeadlineBefore.HasValue)
+                        {
+                            <button type="button" class="active-chip" @onclick="RemoveDeadlineChip">
+                                <span>Before @_criteria.DeadlineBefore.Value.ToString("dd MMM yyyy")</span>
+                                <span class="chip-x" aria-hidden="true">&times;</span>
+                            </button>
+                        }
+
+                        @if (_criteria.IncludeExpired)
+                        {
+                            <button type="button" class="active-chip" @onclick="RemoveExpiredChip">
+                                <span>Including Past Deadlines</span>
+                                <span class="chip-x" aria-hidden="true">&times;</span>
+                            </button>
+                        }
+
+                        <button type="button" class="reset-chips-link" @onclick="ResetAllFilters">Reset all</button>
+                    </div>
+                }
+
+                <!-- Results State -->
+                @if (!string.IsNullOrEmpty(_errorMessage))
+                {
+                    <div class="directory-state-box">
+                        <h3 class="state-title">Unable to load scholarships</h3>
+                        <p class="state-desc">@_errorMessage</p>
+                        <button type="button" class="btn-studify-primary" @onclick="LoadScholarshipsAsync">Try Again</button>
+                    </div>
+                }
+                else if (_isLoading)
+                {
+                    <div class="results-grid @(_isListView ? "is-list" : "")">
+                        @for (var i = 0; i < 6; i++)
+                        {
+                            <div class="scholarship-skeleton">
+                                <div class="sk-pill"></div>
+                                <div class="sk-line sk-short"></div>
+                                <div class="sk-line sk-title"></div>
+                                <div class="sk-line"></div>
+                                <div class="sk-line sk-med"></div>
+                            </div>
+                        }
+                    </div>
+                }
+                else if (_results is null || _results.Items.Count == 0)
+                {
+                    <div class="directory-state-box">
+                        <div class="state-icon-wrap" aria-hidden="true">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="7.5"></circle>
+                                <line x1="20.5" y1="20.5" x2="16.35" y2="16.35"></line>
+                            </svg>
+                        </div>
+                        <h3 class="state-title">No scholarships matched your filters</h3>
+                        <p class="state-desc">
+                            Try removing one or more filters, broadening your keyword search, or including past deadlines.
+                        </p>
+                        <button type="button" class="btn-studify-primary" @onclick="ResetAllFilters">Reset All Filters</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="results-grid @(_isListView ? "is-list" : "")">
+                        @foreach (var item in _results.Items)
+                        {
+                            <ScholarshipCard Scholarship="item"
+                                             OnSelect="NavigateToDetails"
+                                             OnBookmarkToggle="HandleToggleBookmark" />
+                        }
+                    </div>
+
+                    <!-- Pagination Bar -->
+                    @if (_results.TotalPages > 1)
+                    {
+                        <nav class="directory-pagination" aria-label="Scholarships pagination">
+                            <button type="button"
+                                    class="page-btn"
+                                    disabled="@(!_results.HasPreviousPage)"
+                                    @onclick="() => ChangePage(_results.Page - 1)">
+                                &larr; Previous
+                            </button>
+
+                            <div class="page-numbers">
+                                @for (var p = 1; p <= _results.TotalPages; p++)
+                                {
+                                    var pageNum = p;
+                                    <button type="button"
+                                            class="page-num-btn @(pageNum == _results.Page ? "active" : "")"
+                                            aria-current="@(pageNum == _results.Page ? "page" : null)"
+                                            @onclick="() => ChangePage(pageNum)">
+                                        @pageNum
+                                    </button>
+                                }
+                            </div>
+
+                            <button type="button"
+                                    class="page-btn"
+                                    disabled="@(!_results.HasNextPage)"
+                                    @onclick="() => ChangePage(_results.Page + 1)">
+                                Next &rarr;
+                            </button>
+                        </nav>
+                    }
+                }
+
+                <!-- Bottom Relevant New Scholarship Alerts Nudge -->
+                <div class="directory-alerts-strip">
+                    <div class="alerts-strip-icon" aria-hidden="true">
+                        <img src="/images/brand/studify-icon.png" alt="" />
+                    </div>
+                    <div class="alerts-strip-copy">
+                        <h3 class="alerts-strip-title">Get email alerts for matching new scholarships</h3>
+                        <p class="alerts-strip-sub">
+                            Save your country, degree level, and field preferences to receive instant email alerts whenever new matching awards open.
+                        </p>
+                    </div>
+                    <AuthorizeView>
+                        <Authorized>
+                            <a href="/student-dashboard" class="btn-studify-amber">Configure Alerts</a>
+                        </Authorized>
+                        <NotAuthorized>
+                            <a href="/login" class="btn-studify-amber">Sign In for Alerts</a>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "search")] public string? SearchQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "country")] public string? CountryQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "degreeLevel")] public string? DegreeLevelQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "fieldOfStudy")] public string? FieldOfStudyQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "scholarshipType")] public string? ScholarshipTypeQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "languageProficiency")] public string? LanguageProficiencyQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "university")] public string? UniversityQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "deadlineBefore")] public string? DeadlineBeforeQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "includeExpired")] public bool? IncludeExpiredQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "sortBy")] public string? SortByQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "sortOrder")] public string? SortOrderQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] public int? PageQuery { get; set; }
+
+    private ScholarshipFilterOptionsDto _filterOptions = new()
+    {
+        Countries = AppConstants.Countries.Popular.ToList(),
+        DegreeLevels = AppConstants.DegreeLevels.All.ToList(),
+        FieldsOfStudy = AppConstants.FieldsOfStudy.All.ToList(),
+        ScholarshipTypes = AppConstants.ScholarshipTypes.All.ToList(),
+        LanguageProficiencies = AppConstants.LanguageTests.All.ToList()
+    };
+
+    private ScholarshipFilterCriteria _criteria = new();
+    private PagedResult<ScholarshipSummaryDto>? _results;
+
+    private string _keywordDraft = string.Empty;
+    private bool _isLoading = true;
+    private string? _errorMessage;
+    private bool _isListView;
+    private bool _mobileFiltersOpen;
+    private bool _filtersLoaded;
+
+    // Custom Sort Dropdown State
+    private bool _sortMenuOpen;
+    private sealed record SortOptionItem(string Value, string Label);
+    private static readonly SortOptionItem[] _sortOptions =
+    [
+        new("deadline:asc", "Deadline (Soonest)"),
+        new("deadline:desc", "Deadline (Latest)"),
+        new("newest:desc", "Newest Added"),
+        new("popular:desc", "Most Popular"),
+        new("title:asc", "Title (A - Z)")
+    ];
+
+    // Autocomplete & Load Cancellation State
+    private bool _showSuggestions;
+    private bool _isLoadingSuggestions;
+    private List<ScholarshipSummaryDto> _suggestions = [];
+    private CancellationTokenSource? _suggestCts;
+    private CancellationTokenSource? _loadCts;
+    private readonly SemaphoreSlim _dbLock = new(1, 1);
+
+    private string CurrentSortValue => $"{_criteria.SortBy}:{_criteria.SortOrder}";
+    private string CurrentSortLabel =>
+        _sortOptions.FirstOrDefault(o => o.Value == CurrentSortValue)?.Label ?? "Deadline (Soonest)";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadFilterOptionsAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        SyncCriteriaFromQueryParameters();
+        await LoadScholarshipsAsync();
+    }
+
+    private async Task LoadFilterOptionsAsync()
+    {
+        if (_filtersLoaded) return;
+        await _dbLock.WaitAsync();
+        try
+        {
+            var options = await ScholarshipService.GetFilterOptionsAsync();
+            _filterOptions = new ScholarshipFilterOptionsDto
+            {
+                Countries = options.Countries.Union(AppConstants.Countries.Popular, StringComparer.OrdinalIgnoreCase).OrderBy(c => c).ToList(),
+                DegreeLevels = options.DegreeLevels.Count > 0 ? options.DegreeLevels : AppConstants.DegreeLevels.All.ToList(),
+                FieldsOfStudy = options.FieldsOfStudy.Count > 0 ? options.FieldsOfStudy : AppConstants.FieldsOfStudy.All.ToList(),
+                ScholarshipTypes = options.ScholarshipTypes.Count > 0 ? options.ScholarshipTypes : AppConstants.ScholarshipTypes.All.ToList(),
+                LanguageProficiencies = options.LanguageProficiencies.Count > 0 ? options.LanguageProficiencies : AppConstants.LanguageTests.All.ToList()
+            };
+            _filtersLoaded = true;
+        }
+        catch
+        {
+            // Keep AppConstants defaults if filter fetch fails transiently
+        }
+        finally
+        {
+            _dbLock.Release();
+        }
+    }
+
+    private void SyncCriteriaFromQueryParameters()
+    {
+        _criteria = new ScholarshipFilterCriteria
+        {
+            Search = string.IsNullOrWhiteSpace(SearchQuery) ? null : SearchQuery.Trim(),
+            Countries = SplitQuery(CountryQuery),
+            DegreeLevels = SplitQuery(DegreeLevelQuery),
+            FieldsOfStudy = SplitQuery(FieldOfStudyQuery),
+            ScholarshipTypes = SplitQuery(ScholarshipTypeQuery),
+            LanguageProficiency = string.IsNullOrWhiteSpace(LanguageProficiencyQuery) ? null : LanguageProficiencyQuery.Trim(),
+            University = string.IsNullOrWhiteSpace(UniversityQuery) ? null : UniversityQuery.Trim(),
+            DeadlineBefore = DateTime.TryParse(DeadlineBeforeQuery, out var d) ? d : null,
+            IncludeExpired = IncludeExpiredQuery ?? false,
+            SortBy = string.IsNullOrWhiteSpace(SortByQuery) ? AppConstants.SortOptions.Deadline : SortByQuery.Trim().ToLowerInvariant(),
+            SortOrder = string.IsNullOrWhiteSpace(SortOrderQuery)
+                ? (string.Equals(SortByQuery, AppConstants.SortOptions.Newest, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(SortByQuery, AppConstants.SortOptions.Popular, StringComparison.OrdinalIgnoreCase) ? "desc" : "asc")
+                : SortOrderQuery.Trim().ToLowerInvariant(),
+            Page = Math.Max(1, PageQuery ?? 1),
+            PageSize = 9
+        };
+
+        _keywordDraft = _criteria.Search ?? string.Empty;
+    }
+
+    private async Task LoadScholarshipsAsync()
+    {
+        _loadCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _loadCts = cts;
+        var token = cts.Token;
+
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User.GetUserIdOrNull();
+            var isAdmin = authState.User.IsAdmin();
+
+            var queryParams = new ScholarshipQueryParameters
+            {
+                Search = _criteria.Search,
+                Country = _criteria.Countries.Count > 0 ? string.Join(",", _criteria.Countries) : null,
+                DegreeLevel = _criteria.DegreeLevels.Count > 0 ? string.Join(",", _criteria.DegreeLevels) : null,
+                FieldOfStudy = _criteria.FieldsOfStudy.Count > 0 ? string.Join(",", _criteria.FieldsOfStudy) : null,
+                ScholarshipType = _criteria.ScholarshipTypes.Count > 0 ? string.Join(",", _criteria.ScholarshipTypes) : null,
+                LanguageProficiency = _criteria.LanguageProficiency,
+                University = _criteria.University,
+                DeadlineBefore = _criteria.DeadlineBefore,
+                IncludeExpired = _criteria.IncludeExpired,
+                SortBy = _criteria.SortBy,
+                SortOrder = _criteria.SortOrder,
+                Page = _criteria.Page,
+                PageSize = _criteria.PageSize
+            };
+
+            PagedResult<ScholarshipSummaryDto> loadedResults;
+            await _dbLock.WaitAsync(token);
+            try
+            {
+                loadedResults = await ScholarshipService.SearchAsync(queryParams, userId, isAdmin, token);
+            }
+            finally
+            {
+                _dbLock.Release();
+            }
+
+            if (!token.IsCancellationRequested)
+            {
+                _results = loadedResults;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore superseded navigation/filter requests
+        }
+        catch (Exception)
+        {
+            if (!token.IsCancellationRequested)
+            {
+                _errorMessage = "We could not load the scholarships right now. Please try again.";
+            }
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+            {
+                _isLoading = false;
+            }
+        }
+    }
+
+    private void NavigateWithCriteria(ScholarshipFilterCriteria updated)
+    {
+        var url = BuildQueryUrl("/scholarships", updated, includePageSize: false);
+        Navigation.NavigateTo(url);
+    }
+
+    private void ApplyFilterCriteria(ScholarshipFilterCriteria updated)
+    {
+        NavigateWithCriteria(updated);
+    }
+
+    private void HandleMobileFilterChange(ScholarshipFilterCriteria updated)
+    {
+        NavigateWithCriteria(updated);
+    }
+
+    private void HandleMobileReset()
+    {
+        _mobileFiltersOpen = false;
+        ResetAllFilters();
+    }
+
+    private Task HandleKeywordSubmit()
+    {
+        _suggestCts?.Cancel();
+        _showSuggestions = false;
+        var updated = _criteria.Clone();
+        updated.Search = string.IsNullOrWhiteSpace(_keywordDraft) ? null : _keywordDraft.Trim();
+        updated.Page = 1;
+        NavigateWithCriteria(updated);
+        return Task.CompletedTask;
+    }
+
+    private Task ClearKeywordAsync()
+    {
+        _suggestCts?.Cancel();
+        _keywordDraft = string.Empty;
+        _suggestions = [];
+        _showSuggestions = false;
+        var updated = _criteria.Clone();
+        updated.Search = null;
+        updated.Page = 1;
+        NavigateWithCriteria(updated);
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleKeywordInputAsync(ChangeEventArgs e)
+    {
+        _keywordDraft = e.Value?.ToString() ?? string.Empty;
+        await FetchSuggestionsAsync(_keywordDraft);
+    }
+
+    private async Task HandleSearchFocusAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(_keywordDraft) && _keywordDraft.Trim().Length >= 2)
+        {
+            await FetchSuggestionsAsync(_keywordDraft);
+        }
+    }
+
+    private async Task FetchSuggestionsAsync(string raw)
+    {
+        _suggestCts?.Cancel();
+        _suggestCts = null;
+
+        var term = raw.Trim();
+        if (term.Length < 2)
+        {
+            _suggestions = [];
+            _showSuggestions = false;
+            _isLoadingSuggestions = false;
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        var token = cts.Token;
+        _suggestCts = cts;
+        _showSuggestions = true;
+        _isLoadingSuggestions = true;
+
+        try
+        {
+            await Task.Delay(180, token);
+            if (token.IsCancellationRequested) return;
+
+            var query = new ScholarshipQueryParameters
+            {
+                Search = term,
+                PageSize = 5,
+                IncludeExpired = _criteria.IncludeExpired
+            };
+
+            await _dbLock.WaitAsync(token);
+            try
+            {
+                var res = await ScholarshipService.SearchAsync(query, currentUserId: null, isAdmin: false, token);
+                if (!token.IsCancellationRequested)
+                {
+                    _suggestions = res.Items.ToList();
+                }
+            }
+            finally
+            {
+                _dbLock.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore superseded typing requests
+        }
+        catch
+        {
+            if (!token.IsCancellationRequested)
+            {
+                _suggestions = [];
+            }
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+            {
+                _isLoadingSuggestions = false;
+            }
+        }
+    }
+
+    private void SelectSuggestion(ScholarshipSummaryDto item)
+    {
+        _showSuggestions = false;
+        Navigation.NavigateTo($"/scholarships/{item.Id}");
+    }
+
+    private void CloseSuggestions() => _showSuggestions = false;
+
+    private void HandleSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _showSuggestions = false;
+    }
+
+    private void SelectSortOption(string value)
+    {
+        _sortMenuOpen = false;
+        var parts = value.Split(':');
+        var updated = _criteria.Clone();
+        updated.SortBy = parts[0];
+        updated.SortOrder = parts.Length > 1 ? parts[1] : "asc";
+        updated.Page = 1;
+        NavigateWithCriteria(updated);
+    }
+
+    private void HandleSortKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _sortMenuOpen = false;
+    }
+
+    private void ChangePage(int page)
+    {
+        var updated = _criteria.Clone();
+        updated.Page = Math.Max(1, page);
+        NavigateWithCriteria(updated);
+    }
+
+    private void RemoveListChip(List<string> sourceList, string value)
+    {
+        var updated = _criteria.Clone();
+        var targetList = ReferenceEquals(sourceList, _criteria.Countries) ? updated.Countries
+            : ReferenceEquals(sourceList, _criteria.DegreeLevels) ? updated.DegreeLevels
+            : ReferenceEquals(sourceList, _criteria.FieldsOfStudy) ? updated.FieldsOfStudy
+            : updated.ScholarshipTypes;
+
+        targetList.RemoveAll(x => x.Equals(value, StringComparison.OrdinalIgnoreCase));
+        updated.Page = 1;
+        NavigateWithCriteria(updated);
+    }
+
+    private void RemoveLanguageChip()
+    {
+        var updated = _criteria.Clone();
+        updated.LanguageProficiency = null;
+        updated.Page = 1;
+        NavigateWithCriteria(updated);
+    }
+
+    private void RemoveUniversityChip()
+    {
+        var updated = _criteria.Clone();
+        updated.University = null;
+        updated.Page = 1;
+        NavigateWithCriteria(updated);
+    }
+
+    private void RemoveDeadlineChip()
+    {
+        var updated = _criteria.Clone();
+        updated.DeadlineBefore = null;
+        updated.Page = 1;
+        NavigateWithCriteria(updated);
+    }
+
+    private void RemoveExpiredChip()
+    {
+        var updated = _criteria.Clone();
+        updated.IncludeExpired = false;
+        updated.Page = 1;
+        NavigateWithCriteria(updated);
+    }
+
+    private void ResetAllFilters()
+    {
+        _keywordDraft = string.Empty;
+        Navigation.NavigateTo("/scholarships");
+    }
+
+    private void NavigateToDetails(int scholarshipId)
+    {
+        Navigation.NavigateTo($"/scholarships/{scholarshipId}");
+    }
+
+    private async Task HandleToggleBookmark(int scholarshipId)
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.GetUserIdOrNull();
+
+        if (!userId.HasValue)
+        {
+            var returnUrl = Uri.EscapeDataString(Navigation.ToBaseRelativePath(Navigation.Uri));
+            Navigation.NavigateTo($"/login?returnUrl={returnUrl}");
+            return;
+        }
+
+        await _dbLock.WaitAsync();
+        try
+        {
+            var isBookmarked = await BookmarkService.ToggleAsync(userId.Value, scholarshipId);
+            var item = _results?.Items.FirstOrDefault(s => s.Id == scholarshipId);
+            if (item is not null)
+            {
+                item.IsBookmarked = isBookmarked;
+            }
+        }
+        catch
+        {
+            // Ignore transient toggle errors
+        }
+        finally
+        {
+            _dbLock.Release();
+        }
+    }
+
+    private string BuildQueryUrl(string basePath, ScholarshipFilterCriteria criteria, bool includePageSize)
+    {
+        var parameters = new Dictionary<string, object?>();
+
+        if (!string.IsNullOrWhiteSpace(criteria.Search))
+            parameters["search"] = criteria.Search;
+
+        if (criteria.Countries.Count > 0)
+            parameters["country"] = string.Join(",", criteria.Countries);
+
+        if (criteria.DegreeLevels.Count > 0)
+            parameters["degreeLevel"] = string.Join(",", criteria.DegreeLevels);
+
+        if (criteria.FieldsOfStudy.Count > 0)
+            parameters["fieldOfStudy"] = string.Join(",", criteria.FieldsOfStudy);
+
+        if (criteria.ScholarshipTypes.Count > 0)
+            parameters["scholarshipType"] = string.Join(",", criteria.ScholarshipTypes);
+
+        if (!string.IsNullOrWhiteSpace(criteria.LanguageProficiency))
+            parameters["languageProficiency"] = criteria.LanguageProficiency;
+
+        if (!string.IsNullOrWhiteSpace(criteria.University))
+            parameters["university"] = criteria.University;
+
+        if (criteria.DeadlineBefore.HasValue)
+            parameters["deadlineBefore"] = criteria.DeadlineBefore.Value.ToString("yyyy-MM-dd");
+
+        if (criteria.IncludeExpired)
+            parameters["includeExpired"] = true;
+
+        if (!string.Equals(criteria.SortBy, AppConstants.SortOptions.Deadline, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(criteria.SortOrder, "asc", StringComparison.OrdinalIgnoreCase))
+        {
+            parameters["sortBy"] = criteria.SortBy;
+            parameters["sortOrder"] = criteria.SortOrder;
+        }
+
+        if (criteria.Page > 1)
+            parameters["page"] = criteria.Page;
+
+        if (includePageSize)
+            parameters["pageSize"] = criteria.PageSize;
+
+        return Navigation.GetUriWithQueryParameters(basePath, parameters);
+    }
+
+    private static List<string> SplitQuery(string? raw) =>
+        string.IsNullOrWhiteSpace(raw)
+            ? []
+            : raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+    public void Dispose()
+    {
+        _suggestCts?.Cancel();
+        _loadCts?.Cancel();
+        _dbLock.Dispose();
+    }
+}

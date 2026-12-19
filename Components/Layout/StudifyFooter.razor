@@ -1,0 +1,74 @@
+<footer id="about" class="studify-footer">
+    <div class="studify-footer-top">
+        <div class="studify-container">
+            <div class="footer-grid">
+                <!-- Brand Column using studify-icon.png + studify-wordmark.png -->
+                <div class="footer-brand-col">
+                    <a href="/" class="footer-brand-lockup" aria-label="Studify Home">
+                        <img src="/images/brand/studify-icon.png" alt="" class="footer-brand-icon" />
+                        <img src="/images/brand/studify-wordmark.png" alt="Studify" class="footer-brand-wordmark" />
+                    </a>
+                    <p class="footer-mission">
+                        Studify connects ambitious students with 100% verified, fully funded and partial international scholarships, direct official university links, and timely deadline alerts.
+                    </p>
+                    <div class="footer-trust-pills">
+                        <span class="footer-pill">Verified Official Links</span>
+                        <span class="footer-pill">Email Deadline Alerts</span>
+                    </div>
+                </div>
+
+                <!-- Degree & Funding Links -->
+                <div class="footer-links-col">
+                    <h4 class="footer-heading">Scholarships</h4>
+                    <ul class="footer-list">
+                        <li><a href="/scholarships">Browse All Scholarships</a></li>
+                        <li><a href="/scholarships?scholarshipType=Fully%20Funded">Fully Funded Programs</a></li>
+                        <li><a href="/scholarships?degreeLevel=Bachelor%27s">Bachelor's Degrees</a></li>
+                        <li><a href="/scholarships?degreeLevel=Master%27s">Master's Degrees</a></li>
+                        <li><a href="/scholarships?degreeLevel=PhD%20%2F%20Doctorate">PhD &amp; Doctoral Research</a></li>
+                    </ul>
+                </div>
+
+                <!-- Study Destinations -->
+                <div class="footer-links-col">
+                    <h4 class="footer-heading">Top Destinations</h4>
+                    <ul class="footer-list">
+                        <li><a href="/scholarships?country=United%20States">Study in United States</a></li>
+                        <li><a href="/scholarships?country=United%20Kingdom">Study in United Kingdom</a></li>
+                        <li><a href="/scholarships?country=Germany">Study in Germany</a></li>
+                        <li><a href="/scholarships?country=Canada">Study in Canada</a></li>
+                        <li><a href="/scholarships?country=Australia">Study in Australia</a></li>
+                    </ul>
+                </div>
+
+                <!-- Student Tools & Portals -->
+                <div class="footer-links-col">
+                    <h4 class="footer-heading">Platform</h4>
+                    <ul class="footer-list">
+                        <li><a href="/about">About Studify</a></li>
+                        <li><a href="/#scholarship-alerts">New Scholarship Alerts</a></li>
+                        <AuthorizeView>
+                            <Authorized>
+                                <li><a href="/student-dashboard">Saved Bookmarks &amp; Alerts</a></li>
+                            </Authorized>
+                            <NotAuthorized>
+                                <li><a href="/login">Student Sign In</a></li>
+                                <li><a href="/register">Create Free Account</a></li>
+                            </NotAuthorized>
+                        </AuthorizeView>
+                        <AuthorizeView Roles="@AppConstants.Roles.Admin">
+                            <li><a href="/admin-dashboard">Admin Console</a></li>
+                        </AuthorizeView>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="studify-footer-bottom">
+        <div class="studify-container footer-bottom-inner">
+            <span>&copy; @DateTime.UtcNow.Year Studify &mdash; Your Global Education Partner. All rights reserved.</span>
+            <span class="footer-bottom-note">Direct official university &amp; government scholarship links only.</span>
+        </div>
+    </div>
+</footer>

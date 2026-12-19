@@ -1,0 +1,59 @@
+@using Microsoft.Extensions.Options
+@using Studify.Common.Settings
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject IOptions<FirebaseSettings> FirebaseOptions
+
+<button type="button"
+        class="@CssClass"
+        disabled="@_isSigningOut"
+        title="Sign out of Studify"
+        @onclick="HandleLogoutAsync">
+    @if (ShowIcon)
+    {
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+    }
+    <span>@(_isSigningOut ? "Signing out..." : Text)</span>
+</button>
+
+@code {
+    [Parameter] public string Text { get; set; } = "Sign Out";
+    [Parameter] public string CssClass { get; set; } = "studify-logout-btn";
+    [Parameter] public string RedirectTo { get; set; } = "/";
+    [Parameter] public bool ShowIcon { get; set; } = true;
+    [Parameter] public EventCallback OnLoggedOut { get; set; }
+
+    private bool _isSigningOut;
+
+    private async Task HandleLogoutAsync()
+    {
+        if (_isSigningOut) return;
+        _isSigningOut = true;
+
+        try
+        {
+            var config = new FirebaseClientConfigDto
+            {
+                ApiKey = FirebaseOptions.Value.ApiKey,
+                AuthDomain = FirebaseOptions.Value.AuthDomain,
+                ProjectId = FirebaseOptions.Value.ProjectId,
+                AppId = FirebaseOptions.Value.AppId
+            };
+
+            await JS.InvokeAsync<AuthApiCallResult>("studifyFirebase.signOut", config);
+            if (OnLoggedOut.HasDelegate)
+            {
+                await OnLoggedOut.InvokeAsync();
+            }
+            Navigation.NavigateTo(RedirectTo, forceLoad: true);
+        }
+        finally
+        {
+            _isSigningOut = false;
+        }
+    }
+}

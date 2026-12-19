@@ -1,0 +1,280 @@
+.filter-sidebar {
+    background-color: #ffffff;
+    border: 1px solid #e3dfd5;
+    border-radius: 18px;
+    padding: 1.25rem;
+    box-shadow: 0 8px 24px rgba(17, 50, 39, 0.04);
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.95rem;
+    margin-bottom: 0.85rem;
+    border-bottom: 1px solid #ece7dc;
+}
+
+.sidebar-title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #113227;
+}
+
+.sidebar-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin: 0;
+    color: #113227;
+}
+
+.active-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background-color: #df8618;
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.clear-all-btn {
+    border: none;
+    background: transparent;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #c56a09;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background-color 0.14s ease;
+}
+
+.clear-all-btn:hover {
+    background-color: #fdf2e1;
+}
+
+.filter-group {
+    border-bottom: 1px solid #eeeae0;
+    padding: 0.72rem 0;
+}
+
+.filter-group-last {
+    border-bottom: none;
+    padding-bottom: 0.15rem;
+}
+
+.filter-group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 0.28rem 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #113227;
+    cursor: pointer;
+    text-align: left;
+}
+
+.group-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.group-selected-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background-color: #efe8dc;
+    color: #113227;
+    font-size: 0.71rem;
+    font-weight: 800;
+}
+
+.group-chevron {
+    color: #5b6d66;
+    transition: transform 0.18s ease;
+}
+
+.group-chevron.open {
+    transform: rotate(180deg);
+}
+
+.filter-group-body {
+    padding-top: 0.55rem;
+}
+
+.mini-search-wrap {
+    margin-bottom: 0.45rem;
+}
+
+.mini-search-input,
+.sidebar-text-input {
+    width: 100%;
+    border: 1px solid #dfd9cc;
+    background-color: #fcfbf8;
+    border-radius: 9px;
+    padding: 0.44rem 0.7rem;
+    font-size: 0.84rem;
+    color: #122620;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mini-search-input:focus,
+.sidebar-text-input:focus {
+    background-color: #ffffff;
+    border-color: #113227;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(223, 134, 24, 0.2);
+}
+
+.checkbox-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.24rem;
+}
+
+.checkbox-list-scroll {
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 0.2rem;
+}
+
+.filter-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.36rem 0.48rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: #2c3f38;
+    transition: background-color 0.13s ease;
+    user-select: none;
+}
+
+.filter-checkbox-row:hover {
+    background-color: #f6f3eb;
+}
+
+.filter-checkbox-row.checked {
+    background-color: #efe8dc;
+    color: #113227;
+    font-weight: 600;
+}
+
+.filter-checkbox-row input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #113227;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.checkbox-label-text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+/* Language Proficiency Pills */
+.language-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.lang-pill {
+    border: 1px solid #ddd6c7;
+    background-color: #fcfbf8;
+    color: #2b3f38;
+    border-radius: 999px;
+    padding: 0.32rem 0.72rem;
+    font-size: 0.79rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.lang-pill:hover {
+    border-color: #113227;
+    color: #113227;
+}
+
+.lang-pill.active {
+    background-color: #113227;
+    border-color: #113227;
+    color: #ffffff;
+}
+
+/* University & Deadline Controls */
+.sub-field-label {
+    display: block;
+    font-size: 0.77rem;
+    font-weight: 700;
+    color: #4f605a;
+    margin-bottom: 0.32rem;
+}
+
+.uni-input-row {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.uni-apply-btn {
+    border: none;
+    background-color: #113227;
+    color: #ffffff;
+    border-radius: 9px;
+    padding: 0 0.78rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease;
+}
+
+.uni-apply-btn:hover {
+    background-color: #0b231b;
+}
+
+.deadline-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+    margin-top: 0.45rem;
+}
+
+.preset-chip {
+    border: 1px solid #ddd6c7;
+    background-color: #f8f6f0;
+    color: #113227;
+    border-radius: 999px;
+    padding: 0.22rem 0.62rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.preset-chip:hover {
+    background-color: #efe8dc;
+}
+
+.preset-clear {
+    color: #c56a09;
+    border-color: #f1d3a4;
+    background-color: #fdf2e1;
+}

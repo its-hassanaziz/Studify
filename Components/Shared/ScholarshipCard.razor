@@ -1,0 +1,128 @@
+<article class="scholarship-card">
+    <div class="card-top-bar">
+        <span class="funding-badge @(IsFullyFunded ? "badge-fully-funded" : "badge-partial")">
+            @Scholarship.ScholarshipType
+        </span>
+
+        @if (ShowBookmarkButton)
+        {
+            <button type="button"
+                    class="bookmark-btn @(Scholarship.IsBookmarked ? "bookmarked" : "")"
+                    title="@(Scholarship.IsBookmarked ? "Remove bookmark" : "Bookmark scholarship")"
+                    aria-label="@(Scholarship.IsBookmarked ? "Remove bookmark" : "Bookmark scholarship")"
+                    @onclick="HandleBookmarkClick"
+                    @onclick:stopPropagation>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="@(Scholarship.IsBookmarked ? "currentColor" : "none")" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+            </button>
+        }
+    </div>
+
+    <div class="card-institution">
+        <CountryFlag Country="@Scholarship.Country" CssClass="flag-sm" />
+        <span class="institution-country">@Scholarship.Country</span>
+        <span class="institution-dot" aria-hidden="true">&bull;</span>
+        <span class="institution-name" title="@Scholarship.UniversityName">@Scholarship.UniversityName</span>
+    </div>
+
+    <h3 class="card-title">
+        <a href="/scholarships/@Scholarship.Id" @onclick="HandleTitleClick" @onclick:preventDefault="OnSelect.HasDelegate">
+            @Scholarship.Title
+        </a>
+    </h3>
+
+    <p class="card-excerpt">@Scholarship.ShortDescription</p>
+
+    <div class="card-meta-tags">
+        <span class="meta-tag">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+            @Scholarship.DegreeLevel
+        </span>
+        <span class="meta-tag">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            @Scholarship.FieldOfStudy
+        </span>
+        @if (!string.IsNullOrWhiteSpace(Scholarship.LanguageProficiencyRequirement))
+        {
+            <span class="meta-tag meta-tag-lang" title="@Scholarship.LanguageProficiencyRequirement">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                @GetShortLanguageBadge(Scholarship.LanguageProficiencyRequirement)
+            </span>
+        }
+    </div>
+
+    <div class="card-footer-bar">
+        <div class="deadline-info">
+            <span class="deadline-label">Deadline</span>
+            <span class="deadline-date @(Scholarship.DaysUntilDeadline <= 21 && !Scholarship.IsExpired ? "deadline-urgent" : "")">
+                @Scholarship.Deadline.ToString("dd MMM yyyy")
+            </span>
+        </div>
+
+        <a href="/scholarships/@Scholarship.Id"
+           class="card-details-link"
+           @onclick="HandleTitleClick"
+           @onclick:preventDefault="OnSelect.HasDelegate">
+            <span>View Details</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+        </a>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public ScholarshipSummaryDto Scholarship { get; set; } = default!;
+    [Parameter] public bool ShowBookmarkButton { get; set; } = true;
+    [Parameter] public EventCallback<int> OnSelect { get; set; }
+    [Parameter] public EventCallback<int> OnBookmarkToggle { get; set; }
+
+    private bool IsFullyFunded =>
+        Scholarship.ScholarshipType.Contains("Fully", StringComparison.OrdinalIgnoreCase);
+
+    private async Task HandleTitleClick()
+    {
+        if (OnSelect.HasDelegate)
+        {
+            await OnSelect.InvokeAsync(Scholarship.Id);
+        }
+    }
+
+    private async Task HandleBookmarkClick()
+    {
+        if (OnBookmarkToggle.HasDelegate)
+        {
+            await OnBookmarkToggle.InvokeAsync(Scholarship.Id);
+        }
+    }
+
+    private static string GetShortLanguageBadge(string requirement)
+    {
+        if (requirement.Contains("None", StringComparison.OrdinalIgnoreCase) ||
+            requirement.Contains("no mandatory", StringComparison.OrdinalIgnoreCase))
+            return "No Mandatory Test";
+
+        var parts = new List<string>();
+        if (requirement.Contains("IELTS", StringComparison.OrdinalIgnoreCase)) parts.Add("IELTS");
+        if (requirement.Contains("TOEFL", StringComparison.OrdinalIgnoreCase)) parts.Add("TOEFL");
+        if (requirement.Contains("PTE", StringComparison.OrdinalIgnoreCase)) parts.Add("PTE");
+        if (requirement.Contains("Duolingo", StringComparison.OrdinalIgnoreCase)) parts.Add("Duolingo");
+        if (requirement.Contains("JLPT", StringComparison.OrdinalIgnoreCase)) parts.Add("JLPT");
+
+        if (parts.Count > 0) return string.Join(" / ", parts);
+
+        return requirement.Length > 22 ? requirement[..22] + "..." : requirement;
+    }
+}

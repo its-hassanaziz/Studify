@@ -1,0 +1,1016 @@
+/* ==========================================================================
+   1. HERO SECTION (Fits 100% on one screen on desktop/laptop + clean mobile)
+   ========================================================================== */
+.studify-hero {
+    position: relative;
+    background-color: #113227;
+    overflow: visible;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.hero-bg-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+@media (min-width: 992px) {
+    .studify-hero {
+        height: calc(100dvh - 70px);
+        min-height: 485px;
+        max-height: 760px;
+    }
+}
+
+.hero-backdrop {
+    position: absolute;
+    inset: 0 0 clamp(76px, 13vh, 118px) 0;
+    background-image: url('/images/hero-graduate.jpg?v=4');
+    background-repeat: no-repeat;
+    background-position: right 22%;
+    background-size: cover;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.hero-left-fade {
+    position: absolute;
+    inset: 0 0 clamp(76px, 13vh, 118px) 0;
+    background: linear-gradient(
+        96deg,
+        rgba(12, 37, 28, 0.92) 0%,
+        rgba(17, 50, 39, 0.80) 44%,
+        rgba(17, 50, 39, 0.30) 72%,
+        rgba(17, 50, 39, 0.10) 100%
+    );
+    z-index: 1;
+    pointer-events: none;
+}
+
+.hero-content-wrap {
+    position: relative;
+    z-index: 25;
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    padding-top: clamp(0.65rem, 2vh, 1.85rem);
+    padding-bottom: clamp(0.75rem, 2.2vh, 2rem);
+}
+
+.hero-copy-col {
+    max-width: 600px;
+    width: 100%;
+}
+
+.hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: clamp(0.7rem, 1.25vh, 0.8rem);
+    font-weight: 700;
+    letter-spacing: 0.085em;
+    text-transform: uppercase;
+    color: #f5c377;
+    margin-bottom: clamp(0.45rem, 1.4vh, 1.05rem);
+}
+
+.hero-eyebrow-line {
+    display: inline-block;
+    width: 42px;
+    height: 2px;
+    background-color: #df8618;
+    border-radius: 2px;
+}
+
+.hero-headline {
+    font-size: clamp(2.15rem, min(4.25vw, 7vh), 3.85rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.028em;
+    color: #ffffff;
+    margin: 0 0 clamp(0.55rem, 1.5vh, 1.1rem) 0;
+}
+
+.hero-headline-accent {
+    color: #f09c2b;
+}
+
+.hero-subtitle {
+    font-size: clamp(0.92rem, 1.65vh, 1.06rem);
+    line-height: 1.52;
+    color: rgba(255, 255, 255, 0.88);
+    font-weight: 500;
+    margin: 0 0 clamp(0.95rem, 2.4vh, 1.75rem) 0;
+    max-width: 505px;
+}
+
+.hero-search-wrap {
+    margin-bottom: 0;
+}
+
+/* Bottom 4-Pillar Trust Band inside Hero */
+.hero-trust-band {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    background-color: rgba(248, 247, 242, 0.93);
+    backdrop-filter: blur(8px);
+    padding: clamp(0.65rem, 1.5vh, 1.1rem) 0 clamp(0.25rem, 0.7vh, 0.45rem);
+    border-top: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.hero-trust-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+}
+
+.trust-item {
+    display: flex;
+    align-items: center;
+    gap: 0.78rem;
+    padding: 0.3rem 1.2rem;
+    border-right: 1px solid #cfd8d4;
+}
+
+.trust-item:first-child {
+    padding-left: 0;
+}
+
+.trust-item:last-child {
+    border-right: none;
+    padding-right: 0;
+}
+
+.trust-icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.trust-icon svg {
+    width: clamp(28px, 4.4vh, 36px);
+    height: clamp(28px, 4.4vh, 36px);
+}
+
+.trust-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.trust-title {
+    font-size: clamp(0.86rem, 1.5vh, 0.96rem);
+    font-weight: 700;
+    color: #122620;
+    line-height: 1.24;
+}
+
+.trust-title-navy {
+    color: #173f5f;
+}
+
+.trust-sub {
+    font-size: clamp(0.74rem, 1.25vh, 0.82rem);
+    color: #4f605a;
+    margin-top: 1px;
+}
+
+/* Bottom Sweeping Dual-Tone Wave */
+.hero-wave-wrap {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    width: 100%;
+    line-height: 0;
+    background-color: rgba(248, 247, 242, 0.93);
+}
+
+.hero-wave-svg {
+    display: block;
+    width: 100%;
+    height: clamp(32px, 6vh, 56px);
+}
+
+@media (max-width: 1199.98px) and (min-width: 992px) {
+    .hero-backdrop {
+        background-size: cover;
+        background-position: 74% 16%;
+    }
+
+    .hero-left-fade {
+        background: linear-gradient(
+            96deg,
+            rgba(12, 37, 28, 0.90) 0%,
+            rgba(17, 50, 39, 0.76) 40%,
+            rgba(17, 50, 39, 0.28) 66%,
+            rgba(17, 50, 39, 0.08) 100%
+        );
+    }
+
+    .trust-item {
+        padding: 0.3rem 0.75rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .hero-backdrop {
+        display: block;
+        inset: 0 0 185px 0;
+        background-size: cover;
+        background-position: 72% 12%;
+        opacity: 1;
+    }
+
+    .hero-left-fade {
+        display: block;
+        inset: 0 0 185px 0;
+        background: linear-gradient(
+            180deg,
+            rgba(12, 37, 28, 0.86) 0%,
+            rgba(17, 50, 39, 0.76) 55%,
+            rgba(17, 50, 39, 0.88) 100%
+        );
+    }
+
+    .hero-content-wrap {
+        flex-direction: column;
+        align-items: stretch;
+        padding-top: 2rem;
+        padding-bottom: 1.75rem;
+    }
+
+    .hero-copy-col {
+        max-width: 100%;
+    }
+
+    .hero-eyebrow {
+        font-size: 0.73rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .hero-eyebrow-line {
+        width: 30px;
+    }
+
+    .hero-headline {
+        font-size: clamp(2.1rem, 8.2vw, 2.95rem);
+        line-height: 1.09;
+        margin-bottom: 0.85rem;
+        text-shadow: 0 2px 14px rgba(8, 26, 20, 0.45);
+    }
+
+    .hero-subtitle {
+        font-size: 0.96rem;
+        line-height: 1.55;
+        color: rgba(255, 255, 255, 0.90);
+        font-weight: 500;
+        margin-bottom: 1.45rem;
+        max-width: 520px;
+        text-shadow: 0 1px 10px rgba(8, 26, 20, 0.4);
+    }
+
+    .hero-trust-band {
+        background: #f8f7f2;
+        border-top: none;
+        padding: 0.5rem 0 1.25rem;
+    }
+
+    .hero-trust-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        align-items: stretch;
+    }
+
+    .trust-item {
+        height: 100%;
+        border-right: none;
+        background-color: #ffffff;
+        border: 1px solid #e5dfd3;
+        border-radius: 13px;
+        padding: 0.85rem 0.9rem;
+        gap: 0.65rem;
+        align-items: flex-start;
+    }
+
+    .trust-item:first-child,
+    .trust-item:last-child {
+        padding: 0.85rem 0.9rem;
+    }
+
+    .trust-icon svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .trust-title {
+        font-size: 0.86rem;
+    }
+
+    .trust-sub {
+        font-size: 0.75rem;
+        line-height: 1.35;
+    }
+
+    .hero-wave-svg {
+        height: 34px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .hero-backdrop {
+        inset: 0 0 215px 0;
+        background-position: 74% 8%;
+    }
+
+    .hero-left-fade {
+        inset: 0 0 215px 0;
+    }
+}
+
+@media (max-width: 420px) {
+    .hero-trust-grid {
+        gap: 0.6rem;
+    }
+
+    .trust-item {
+        flex-direction: column;
+        gap: 0.45rem;
+        padding: 0.8rem 0.75rem;
+    }
+
+    .trust-item:first-child,
+    .trust-item:last-child {
+        padding: 0.8rem 0.75rem;
+    }
+}
+
+/* ==========================================================================
+   2. STUDY DESTINATIONS & FIELDS SECTION
+   ========================================================================== */
+.destinations-section {
+    background-color: #ffffff;
+    padding: 4.75rem 0 4.25rem;
+    border-bottom: 1px solid #ebe6dc;
+}
+
+.section-header-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 2.35rem;
+}
+
+.destinations-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.1rem;
+    margin-bottom: 2.25rem;
+}
+
+.destination-card {
+    display: flex;
+    align-items: center;
+    gap: 0.95rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 1.1rem 1.15rem;
+    border-radius: 15px;
+    background-color: #fcfbf8;
+    border: 1px solid #e5dfd3;
+    text-decoration: none;
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+}
+
+.destination-card:hover {
+    background-color: #ffffff;
+    border-color: #113227;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(17, 50, 39, 0.07);
+}
+
+.destination-code {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    background-color: #efe8dc;
+    color: #113227;
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.destination-card:hover .destination-code {
+    background-color: #113227;
+    color: #ffffff;
+}
+
+.destination-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.destination-name {
+    font-size: 0.99rem;
+    font-weight: 700;
+    color: #113227;
+    margin: 0 0 0.18rem 0;
+}
+
+.destination-programs {
+    font-size: 0.79rem;
+    color: #5b6d66;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.destination-arrow {
+    color: #8b9893;
+    flex-shrink: 0;
+    transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.destination-card:hover .destination-arrow {
+    color: #df8618;
+    transform: translateX(2px);
+}
+
+.fields-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 1.05rem 1.35rem;
+    border-radius: 14px;
+    background-color: #f8f6f0;
+    border: 1px solid #e7e1d4;
+}
+
+.fields-strip-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #113227;
+    margin-right: 0.25rem;
+}
+
+.fields-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.field-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.36rem 0.88rem;
+    border-radius: 999px;
+    background-color: #ffffff;
+    border: 1px solid #ded7c9;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #273c35;
+    text-decoration: none;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.field-chip:hover {
+    background-color: #113227;
+    border-color: #113227;
+    color: #ffffff;
+}
+
+@media (max-width: 1199.98px) {
+    .destinations-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .destinations-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ==========================================================================
+   3. FEATURED SCHOLARSHIPS SECTION
+   ========================================================================== */
+.featured-section {
+    background-color: #f8f7f2;
+    padding: 4.75rem 0 5rem;
+    border-bottom: 1px solid #e6e0d3;
+}
+
+.degree-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    background-color: #efe9dd;
+    padding: 0.32rem;
+    border-radius: 999px;
+}
+
+.degree-tab {
+    border: none;
+    background: transparent;
+    color: #364a43;
+    font-size: 0.86rem;
+    font-weight: 600;
+    padding: 0.46rem 1.05rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.degree-tab:hover {
+    color: #113227;
+}
+
+.degree-tab.active {
+    background-color: #113227;
+    color: #ffffff;
+}
+
+.scholarship-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.4rem;
+}
+
+@media (max-width: 991.98px) {
+    .scholarship-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 639.98px) {
+    .scholarship-cards-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.empty-featured-box {
+    background-color: #ffffff;
+    border: 1px solid #e3dfd5;
+    border-radius: 16px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    color: #4b5d57;
+}
+
+/* Loading Skeleton */
+.scholarship-skeleton {
+    background-color: #ffffff;
+    border: 1px solid #e6e1d6;
+    border-radius: 18px;
+    padding: 1.5rem;
+    height: 290px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.sk-pill {
+    width: 105px;
+    height: 24px;
+    border-radius: 999px;
+    background-color: #efeae0;
+}
+
+.sk-line {
+    width: 100%;
+    height: 14px;
+    border-radius: 6px;
+    background-color: #f2eee5;
+}
+
+.sk-short { width: 45%; }
+.sk-title { width: 85%; height: 22px; }
+.sk-med { width: 65%; margin-top: auto; }
+
+/* ==========================================================================
+   4. UNIVERSITIES & UPCOMING DEADLINES LEDGER
+   ========================================================================== */
+.universities-ledger-section {
+    background-color: #ffffff;
+    padding: 4.85rem 0;
+    border-bottom: 1px solid #ebe6dc;
+}
+
+.ledger-split-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+}
+
+@media (max-width: 991.98px) {
+    .ledger-split-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2.5rem;
+    }
+}
+
+.universities-panel,
+.deadlines-panel {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.university-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.university-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0.95rem 1.15rem;
+    border-radius: 14px;
+    border: 1px solid #e6e0d4;
+    background-color: #fcfbf8;
+    text-decoration: none;
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.university-row:hover {
+    background-color: #ffffff;
+    border-color: #113227;
+    transform: translateX(3px);
+}
+
+.uni-monogram {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background-color: #113227;
+    color: #f7dcb4;
+    font-size: 0.8rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.uni-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.uni-name {
+    font-size: 0.97rem;
+    font-weight: 700;
+    color: #113227;
+    margin: 0 0 0.15rem 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.uni-meta {
+    display: block;
+    font-size: 0.8rem;
+    color: #5c6e68;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.uni-funding-tag {
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    background-color: #efe8dc;
+    color: #113227;
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    .uni-funding-tag {
+        display: none;
+    }
+}
+
+/* Deadlines Calendar Card */
+.deadlines-card {
+    background-color: #f8f6f0;
+    border: 1px solid #e2dacb;
+    border-radius: 20px;
+    padding: 1.75rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.deadlines-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1.15rem;
+    margin-bottom: 1.15rem;
+    border-bottom: 1px solid #e2dacb;
+}
+
+.deadlines-kicker {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #df8618;
+    margin-bottom: 0.2rem;
+}
+
+.deadlines-heading {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #113227;
+    margin: 0;
+}
+
+.deadlines-all-link {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #113227;
+    text-decoration: underline;
+    text-decoration-color: #df8618;
+    text-underline-offset: 4px;
+}
+
+.deadline-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.deadline-entry {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0.78rem 0.9rem;
+    background-color: #ffffff;
+    border: 1px solid #e5dfd2;
+    border-radius: 13px;
+    text-decoration: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.deadline-entry:hover {
+    border-color: #df8618;
+    box-shadow: 0 6px 16px rgba(17, 50, 39, 0.06);
+}
+
+.deadline-cal-box {
+    width: 48px;
+    height: 50px;
+    border-radius: 10px;
+    background-color: #fdf2e1;
+    border: 1px solid #f2d5a7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cal-month {
+    font-size: 0.66rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #b86809;
+    line-height: 1.1;
+}
+
+.cal-day {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #113227;
+    line-height: 1.15;
+}
+
+.deadline-entry-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.deadline-entry-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #113227;
+    margin: 0 0 0.15rem 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.deadline-entry-sub {
+    display: block;
+    font-size: 0.76rem;
+    color: #61726c;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.days-left-pill {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #113227;
+    background-color: #e9f0ed;
+    padding: 0.25rem 0.62rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.deadlines-card-footer {
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e2dacb;
+    font-size: 0.8rem;
+    color: #556761;
+    line-height: 1.5;
+}
+
+/* ==========================================================================
+   5. WORKFLOW STEPS & EMAIL ALERTS CALLOUT BANNER
+   ========================================================================== */
+.workflow-alerts-section {
+    background-color: #f8f7f2;
+    padding: 4.85rem 0 5.25rem;
+}
+
+.steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3.75rem;
+}
+
+@media (max-width: 991.98px) {
+    .steps-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.step-card {
+    background-color: #ffffff;
+    border: 1px solid #e3dfd5;
+    border-radius: 18px;
+    padding: 1.85rem 1.75rem;
+    position: relative;
+}
+
+.step-number {
+    display: inline-block;
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #df8618;
+    margin-bottom: 0.9rem;
+    letter-spacing: -0.03em;
+}
+
+.step-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #113227;
+    margin: 0 0 0.55rem 0;
+}
+
+.step-desc {
+    font-size: 0.92rem;
+    line-height: 1.62;
+    color: #4b5d57;
+    margin: 0;
+}
+
+/* Deep Forest Editorial Callout Card */
+.alerts-banner {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 2rem;
+    background-color: #113227;
+    border-radius: 22px;
+    padding: 2.4rem 2.65rem;
+    color: #ffffff;
+    border-bottom: 4px solid #df8618;
+    box-shadow: 0 18px 40px rgba(17, 50, 39, 0.14);
+}
+
+.alerts-emblem-circle {
+    width: 74px;
+    height: 74px;
+    border-radius: 18px;
+    background-color: #f8f7f2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.7rem;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+.alerts-emblem-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.alerts-kicker {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #f4b663;
+    margin-bottom: 0.4rem;
+}
+
+.alerts-title {
+    font-size: clamp(1.4rem, 2.2vw, 1.8rem);
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 0.5rem 0;
+    letter-spacing: -0.02em;
+}
+
+.alerts-desc {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.82);
+    margin: 0;
+    max-width: 640px;
+}
+
+.alerts-banner-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    min-width: 195px;
+}
+
+.alerts-secondary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.66rem 1.4rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.alerts-secondary-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #ffffff;
+}
+
+@media (max-width: 991.98px) {
+    .alerts-banner {
+        grid-template-columns: minmax(0, 1fr);
+        text-align: center;
+        justify-items: center;
+        padding: 2rem 1.5rem;
+        gap: 1.35rem;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .alerts-banner-actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}

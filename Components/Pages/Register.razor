@@ -1,0 +1,428 @@
+@page "/register"
+@rendermode InteractiveServer
+@using Microsoft.Extensions.Options
+@using Studify.Common.Settings
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IOptions<FirebaseSettings> FirebaseOptions
+
+<PageTitle>Create Student Account &mdash; Studify</PageTitle>
+
+<section class="auth-page-wrap">
+    <div class="studify-container">
+        <div class="auth-split-card">
+            <!-- Left Collegiate Visual Panel -->
+            <div class="auth-visual-panel">
+                <div class="auth-visual-bg" aria-hidden="true"></div>
+                <div class="auth-visual-scrim" aria-hidden="true"></div>
+
+                <div class="auth-visual-content">
+                    <div class="auth-visual-top">
+                        <a href="/" class="auth-emblem-badge" aria-label="Studify Home">
+                            <img src="/images/brand/studify-icon.png" alt="Studify" />
+                        </a>
+                        <span class="auth-kicker">Free Student Portal</span>
+                    </div>
+
+                    <div class="auth-visual-main">
+                        <h2 class="auth-visual-title">
+                            Start Your <span class="text-amber">Scholarship</span> Journey
+                        </h2>
+                        <p class="auth-visual-sub">
+                            Create a free Studify profile to bookmark opportunities, customize your email alerts, and never miss an international intake deadline.
+                        </p>
+
+                        <ul class="auth-visual-highlights">
+                            <li>Save scholarships &amp; keep private checklist notes</li>
+                            <li>Click &ldquo;Get Scholarship Updates&rdquo; on any award</li>
+                            <li>Receive new-scholarship emails matched to your field</li>
+                        </ul>
+                    </div>
+
+                    <div class="auth-visual-flags">
+                        <CountryFlag Country="United States" CssClass="flag-sm" />
+                        <CountryFlag Country="United Kingdom" CssClass="flag-sm" />
+                        <CountryFlag Country="Germany" CssClass="flag-sm" />
+                        <CountryFlag Country="Canada" CssClass="flag-sm" />
+                        <CountryFlag Country="Japan" CssClass="flag-sm" />
+                        <span class="flags-more-note">Verified official portals</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Student Sign-Up Form Panel -->
+            <div class="auth-form-panel">
+                <div class="auth-form-header">
+                    <span class="section-eyebrow">Student Registration</span>
+                    <h1 class="auth-form-title">Create your free account</h1>
+                    <p class="auth-form-subtitle">
+                        Already have an account?
+                        <a href="@GetLoginLink()" class="auth-switch-link">Sign in here &rarr;</a>
+                    </p>
+                </div>
+
+                @if (_verificationEmailSent)
+                {
+                    @if (!string.IsNullOrEmpty(_resendSuccessMessage))
+                    {
+                        <div class="auth-alert-success" role="status">@_resendSuccessMessage</div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(_errorMessage))
+                    {
+                        <div class="auth-alert-error" role="alert">@_errorMessage</div>
+                    }
+
+                    <div class="verify-pending-card">
+                        <div class="verify-badge-row">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                            <span>Email Verification Required</span>
+                        </div>
+
+                        <h2>Verify your email to activate sign-in</h2>
+                        <p>
+                            We sent a verification link to <strong>@_pendingVerificationEmail</strong>.
+                            Your account preferences have been saved securely, and you will be able to sign in right after verifying.
+                        </p>
+
+                        <ol class="verify-steps-list">
+                            <li>Open your email inbox (and check Spam/Promotions just in case).</li>
+                            <li>Click the Firebase verification link inside the email.</li>
+                            <li>Return here and sign in with your email and password.</li>
+                        </ol>
+
+                        <div class="verify-pending-actions">
+                            <a href="@GetLoginLink()" class="auth-submit-btn text-decoration-none">
+                                Go to Sign In &rarr;
+                            </a>
+                            <button type="button"
+                                    class="auth-secondary-btn"
+                                    disabled="@_isBusy"
+                                    @onclick="HandleResendVerificationAsync">
+                                @(_isResending ? "Resending..." : "Resend Verification Email")
+                            </button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    @if (!string.IsNullOrEmpty(_errorMessage))
+                    {
+                        <div class="auth-alert-error" role="alert">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                            <span>@_errorMessage</span>
+                        </div>
+                    }
+
+                    <button type="button"
+                            class="auth-google-btn"
+                            disabled="@_isBusy"
+                            @onclick="HandleGoogleSignUpAsync">
+                        <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
+                            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                        </svg>
+                        <span>@(_isGoogleLoading ? "Connecting with Google..." : "Continue with Google")</span>
+                    </button>
+
+                    <div class="auth-divider">
+                        <span>or register with email</span>
+                    </div>
+
+                    <EditForm Model="_model" OnValidSubmit="HandleRegisterAsync" class="auth-form">
+                        <DataAnnotationsValidator />
+
+                        <div class="form-grid-2">
+                            <div class="auth-field">
+                                <label for="reg-fullname" class="auth-label">Full Name *</label>
+                                <input id="reg-fullname"
+                                       type="text"
+                                       class="auth-input"
+                                       placeholder="Your full name"
+                                       autocomplete="name"
+                                       @bind="_model.FullName" />
+                                <ValidationMessage For="@(() => _model.FullName)" />
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="reg-email" class="auth-label">Email Address *</label>
+                                <input id="reg-email"
+                                       type="email"
+                                       class="auth-input"
+                                       placeholder="you@example.com"
+                                       autocomplete="email"
+                                       @bind="_model.Email" />
+                                <ValidationMessage For="@(() => _model.Email)" />
+                            </div>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="auth-field">
+                                <label for="reg-password" class="auth-label">Password *</label>
+                                <div class="password-input-wrap">
+                                    <input id="reg-password"
+                                           type="@(_showPassword ? "text" : "password")"
+                                           class="auth-input auth-input-password"
+                                           placeholder="Min. 6 characters"
+                                           autocomplete="new-password"
+                                           @bind="_model.Password" />
+                                    <button type="button"
+                                            class="password-eye-btn"
+                                            aria-label="@(_showPassword ? "Hide password" : "Show password")"
+                                            @onclick="() => _showPassword = !_showPassword">
+                                        @(_showPassword ? "Hide" : "Show")
+                                    </button>
+                                </div>
+                                <ValidationMessage For="@(() => _model.Password)" />
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="reg-confirm" class="auth-label">Confirm Password *</label>
+                                <input id="reg-confirm"
+                                       type="@(_showPassword ? "text" : "password")"
+                                       class="auth-input"
+                                       placeholder="Re-enter password"
+                                       autocomplete="new-password"
+                                       @bind="_model.ConfirmPassword" />
+                                <ValidationMessage For="@(() => _model.ConfirmPassword)" />
+                            </div>
+                        </div>
+
+                        <div class="form-grid-3">
+                            <div class="auth-field">
+                                <label for="reg-country" class="auth-label">Country</label>
+                                <input id="reg-country"
+                                       type="text"
+                                       list="country-suggestions"
+                                       class="auth-input"
+                                       placeholder="e.g. Pakistan"
+                                       @bind="_model.Country" />
+                                <datalist id="country-suggestions">
+                                    @foreach (var country in AppConstants.Countries.Popular)
+                                    {
+                                        <option value="@country"></option>
+                                    }
+                                </datalist>
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="reg-degree" class="auth-label">Degree Level</label>
+                                <StudifySelect Id="reg-degree"
+                                               AriaLabel="Degree Level"
+                                               Placeholder="Select degree..."
+                                               EmptyOptionText="Not specified"
+                                               Options="AppConstants.DegreeLevels.All"
+                                               @bind-Value="_model.CurrentDegreeLevel" />
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="reg-field" class="auth-label">Field of Study</label>
+                                <StudifySelect Id="reg-field"
+                                               AriaLabel="Field of Study"
+                                               Placeholder="Select field..."
+                                               EmptyOptionText="Not specified"
+                                               Options="AppConstants.FieldsOfStudy.All"
+                                               @bind-Value="_model.FieldOfStudy" />
+                            </div>
+                        </div>
+
+                        <!-- Relevant New Scholarship Alerts Opt-In -->
+                        <label class="alerts-optin-card">
+                            <input type="checkbox" @bind="_model.ReceiveNewScholarshipAlerts" />
+                            <div class="alerts-optin-copy">
+                                <strong>Receive relevant new scholarship email alerts</strong>
+                                <span>Notify me when new scholarships matching my degree level or field of study are published.</span>
+                            </div>
+                        </label>
+
+                        <button type="submit" class="auth-submit-btn" disabled="@_isBusy">
+                            @if (_isSubmitting)
+                            {
+                                <span>Creating Account &amp; Sending Verification...</span>
+                            }
+                            else
+                            {
+                                <span>Create Student Account</span>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            }
+                        </button>
+                    </EditForm>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    private readonly RegisterRequest _model = new() { ReceiveNewScholarshipAlerts = true };
+    private bool _showPassword;
+    private bool _isSubmitting;
+    private bool _isGoogleLoading;
+    private bool _isResending;
+    private bool _verificationEmailSent;
+    private string? _pendingVerificationEmail;
+    private string? _errorMessage;
+    private string? _resendSuccessMessage;
+
+    private bool _isBusy => _isSubmitting || _isGoogleLoading || _isResending;
+
+    private FirebaseClientConfigDto GetFirebaseClientConfig() => new()
+    {
+        ApiKey = FirebaseOptions.Value.ApiKey,
+        AuthDomain = FirebaseOptions.Value.AuthDomain,
+        ProjectId = FirebaseOptions.Value.ProjectId,
+        AppId = FirebaseOptions.Value.AppId
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (authState.User.Identity?.IsAuthenticated == true)
+        {
+            var target = authState.User.IsAdmin() ? "/admin-dashboard" : "/student-dashboard";
+            Navigation.NavigateTo(target, forceLoad: true);
+        }
+    }
+
+    private async Task HandleGoogleSignUpAsync()
+    {
+        if (_isBusy) return;
+        _isGoogleLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await JS.InvokeAsync<AuthApiCallResult>(
+                "studifyFirebase.signInWithGoogle",
+                GetFirebaseClientConfig(),
+                true);
+
+            if (!result.Ok)
+            {
+                _errorMessage = result.Message ?? "Unable to continue with Google.";
+                return;
+            }
+
+            NavigateAfterGoogleAuth(result.Role);
+        }
+        catch
+        {
+            _errorMessage = "Unable to complete Google sign-in right now. Please try again.";
+        }
+        finally
+        {
+            _isGoogleLoading = false;
+        }
+    }
+
+    private async Task HandleRegisterAsync()
+    {
+        if (_isBusy) return;
+        _isSubmitting = true;
+        _errorMessage = null;
+        _resendSuccessMessage = null;
+
+        try
+        {
+            var result = await JS.InvokeAsync<AuthApiCallResult>(
+                "studifyFirebase.registerWithEmail",
+                GetFirebaseClientConfig(),
+                _model);
+
+            if (!result.Ok)
+            {
+                _errorMessage = result.Message ?? "Registration failed. Please check your details.";
+                return;
+            }
+
+            _pendingVerificationEmail = result.Email ?? _model.Email.Trim();
+            _verificationEmailSent = true;
+        }
+        catch
+        {
+            _errorMessage = "Unable to complete registration right now. Please try again.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private async Task HandleResendVerificationAsync()
+    {
+        if (_isBusy) return;
+        _isResending = true;
+        _errorMessage = null;
+        _resendSuccessMessage = null;
+
+        try
+        {
+            var res = await JS.InvokeAsync<AuthApiCallResult>(
+                "studifyFirebase.resendVerification",
+                GetFirebaseClientConfig(),
+                _model.Email,
+                _model.Password);
+
+            if (res.Ok)
+            {
+                _resendSuccessMessage = res.Message;
+            }
+            else
+            {
+                _errorMessage = res.Message ?? "Unable to resend verification email right now.";
+            }
+        }
+        catch
+        {
+            _errorMessage = "Unable to resend verification email right now.";
+        }
+        finally
+        {
+            _isResending = false;
+        }
+    }
+
+    private void NavigateAfterGoogleAuth(string? role)
+    {
+        if (!string.IsNullOrWhiteSpace(ReturnUrl))
+        {
+            var decoded = Uri.UnescapeDataString(ReturnUrl).Trim();
+            if (!decoded.StartsWith('/')) decoded = "/" + decoded;
+
+            if (!decoded.StartsWith("//") &&
+                !decoded.StartsWith("/login", StringComparison.OrdinalIgnoreCase) &&
+                !decoded.StartsWith("/register", StringComparison.OrdinalIgnoreCase))
+            {
+                Navigation.NavigateTo(decoded, forceLoad: true);
+                return;
+            }
+        }
+
+        var destination = string.Equals(role, AppConstants.Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            ? "/admin-dashboard"
+            : "/student-dashboard";
+
+        Navigation.NavigateTo(destination, forceLoad: true);
+    }
+
+    private string GetLoginLink() =>
+        string.IsNullOrWhiteSpace(ReturnUrl)
+            ? "/login"
+            : $"/login?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
+}

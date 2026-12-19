@@ -1,0 +1,380 @@
+.studify-header {
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    background: linear-gradient(90deg, #ffffff 0%, #fcfbf8 58%, #eaf2f8 100%);
+    border-bottom: 1px solid rgba(17, 50, 39, 0.07);
+    backdrop-filter: blur(10px);
+}
+
+.studify-menu-checkbox {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    width: 0;
+    height: 0;
+}
+
+.studify-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 70px;
+    gap: 1.25rem;
+}
+
+.studify-brand {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.studify-brand-logo {
+    height: 44px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+}
+
+.studify-brand-icon {
+    height: 32px;
+    width: 32px;
+    object-fit: contain;
+}
+
+.studify-brand-wordmark {
+    height: 21px;
+    width: auto;
+    object-fit: contain;
+}
+
+.studify-nav {
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.studify-nav-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.48rem 1.1rem;
+    border-radius: 999px;
+    font-size: 0.94rem;
+    font-weight: 500;
+    color: #1c2e28;
+    text-decoration: none;
+    transition: background-color 0.16s ease, color 0.16s ease;
+    white-space: nowrap;
+}
+
+.studify-nav-item:hover {
+    background-color: rgba(239, 232, 220, 0.6);
+    color: #113227;
+}
+
+.studify-nav-item.active {
+    background-color: #efe8dc;
+    color: #113227;
+    font-weight: 600;
+}
+
+.nav-chevron {
+    opacity: 0.72;
+    transition: transform 0.18s ease;
+}
+
+/* Dropdowns */
+.studify-nav-dropdown {
+    position: relative;
+}
+
+.studify-nav-dropdown::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 12px;
+}
+
+.studify-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    min-width: 270px;
+    background-color: #ffffff;
+    border: 1px solid #e3dfd5;
+    border-radius: 16px;
+    padding: 0.5rem;
+    box-shadow: 0 18px 40px rgba(17, 50, 39, 0.12);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    z-index: 220;
+}
+
+.studify-nav-dropdown:hover .studify-dropdown-menu,
+.studify-nav-dropdown:focus-within .studify-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.studify-nav-dropdown:hover .nav-chevron {
+    transform: rotate(180deg);
+}
+
+.dropdown-entry {
+    display: flex;
+    flex-direction: column;
+    padding: 0.62rem 0.85rem;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+}
+
+.dropdown-entry:hover {
+    background-color: #f8f6f0;
+}
+
+.dropdown-entry-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #113227;
+}
+
+.dropdown-entry-sub {
+    font-size: 0.78rem;
+    color: #61726c;
+    margin-top: 1px;
+}
+
+/* Right Login Pill */
+.studify-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-shrink: 0;
+}
+
+.studify-login-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    background-color: #133428;
+    color: #ffffff;
+    padding: 0.56rem 1.35rem;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    max-width: 210px;
+    box-shadow: 0 4px 14px rgba(17, 50, 39, 0.16);
+    transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.studify-login-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.header-admin-chip {
+    background-color: rgba(244, 178, 89, 0.22);
+    border: 1px solid rgba(244, 178, 89, 0.45);
+    color: #f9cf89;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.12rem 0.48rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.studify-login-btn:hover {
+    background-color: #0b231b;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+::deep .studify-logout-pill {
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    background-color: #fcfbf8;
+    color: #113227;
+    border: 1.5px solid #dcd4c5;
+    padding: 0.5rem 1.05rem;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+::deep .studify-logout-pill:hover {
+    background-color: #fdf2e1;
+    border-color: #df8618;
+    color: #a65c06;
+}
+
+::deep .mobile-logout-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.68rem 0.95rem;
+    border-radius: 10px;
+    border: 1px solid #f2d5a7;
+    background-color: #fdf2e1;
+    color: #a65c06;
+    font-weight: 700;
+    font-size: 0.94rem;
+    cursor: pointer;
+    margin-top: 0.35rem;
+}
+
+/* Mobile Toggle Button (Checkbox-Driven) */
+.studify-mobile-toggle {
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid #dfd9cd;
+    background-color: #ffffff;
+    color: #113227;
+    cursor: pointer;
+    user-select: none;
+    margin: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.studify-mobile-toggle:hover {
+    background-color: #efe8dc;
+    border-color: #c8beac;
+}
+
+.toggle-icon-close {
+    display: none;
+}
+
+.studify-menu-checkbox:checked ~ .studify-header-inner .studify-mobile-toggle {
+    background-color: #efe8dc;
+    border-color: #c8beac;
+}
+
+.studify-menu-checkbox:checked ~ .studify-header-inner .toggle-icon-open {
+    display: none;
+}
+
+.studify-menu-checkbox:checked ~ .studify-header-inner .toggle-icon-close {
+    display: block;
+}
+
+.studify-mobile-backdrop {
+    display: none;
+    position: fixed;
+    inset: 62px 0 0 0;
+    background-color: rgba(17, 50, 39, 0.3);
+    z-index: 190;
+    margin: 0;
+    cursor: pointer;
+}
+
+.studify-mobile-drawer {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 210;
+    background-color: #fcfbf7;
+    border-top: 1px solid #e6e0d4;
+    border-bottom: 1px solid #e6e0d4;
+    box-shadow: 0 18px 36px rgba(17, 50, 39, 0.14);
+}
+
+.studify-menu-checkbox:checked ~ .studify-mobile-backdrop {
+    display: block;
+}
+
+.studify-menu-checkbox:checked ~ .studify-mobile-drawer {
+    display: block;
+}
+
+.mobile-drawer-inner {
+    padding-top: 0.9rem;
+    padding-bottom: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.mobile-nav-link {
+    display: block;
+    padding: 0.68rem 0.95rem;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.96rem;
+    color: #1c2e28;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+}
+
+.mobile-nav-link.active,
+.mobile-nav-link:hover {
+    background-color: #efe8dc;
+    color: #113227;
+}
+
+.mobile-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.mobile-sub-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0 0.95rem 0.45rem;
+}
+
+.mobile-sub-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background-color: #ffffff;
+    border: 1px solid #dfd8ca;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #273c35;
+    text-decoration: none;
+}
+
+.mobile-sub-chip:hover {
+    background-color: #113227;
+    border-color: #113227;
+    color: #ffffff;
+}
+
+@media (max-width: 991.98px) {
+    .studify-header-inner {
+        height: 62px;
+    }
+
+    .studify-brand-logo {
+        height: 36px;
+    }
+
+    .studify-login-btn {
+        padding: 0.48rem 0.95rem;
+        font-size: 0.85rem;
+        max-width: 155px;
+    }
+}

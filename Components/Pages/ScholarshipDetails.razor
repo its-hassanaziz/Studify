@@ -1,0 +1,1007 @@
+@page "/scholarships/{Id:int}"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject IScholarshipService ScholarshipService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IBookmarkService BookmarkService
+@inject ISubscriptionService SubscriptionService
+@inject PersistentComponentState ApplicationState
+
+<PageTitle>@(_scholarship?.Title ?? "Scholarship Details") &mdash; Studify</PageTitle>
+
+@if (_isLoading)
+{
+    <section class="detail-loading-wrap">
+        <div class="studify-container py-5">
+            <div class="detail-skeleton-hero">
+                <div class="sk-line sk-xs"></div>
+                <div class="sk-line sk-lg"></div>
+                <div class="sk-line sk-md"></div>
+            </div>
+            <div class="detail-layout mt-4">
+                <div class="detail-main-col">
+                    <div class="detail-skeleton-card"></div>
+                    <div class="detail-skeleton-card"></div>
+                </div>
+                <div class="detail-sidebar-col">
+                    <div class="detail-skeleton-card"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+else if (_notFound || _scholarship is null)
+{
+    <section class="detail-notfound">
+        <div class="studify-container text-center py-5">
+            <div class="mb-3">
+                <img src="/images/brand/studify-icon.png" alt="Studify" style="height:60px;width:60px;object-fit:contain;" />
+            </div>
+            <span class="section-eyebrow">Scholarship Unavailable</span>
+            <h1 class="section-heading mb-3">We couldn't find that scholarship</h1>
+            <p class="section-lead mx-auto mb-4" style="max-width: 500px;">
+                This scholarship may have been removed or is no longer active. Browse all currently open global awards in our directory.
+            </p>
+            <a href="/scholarships" class="btn-studify-primary">Browse All Scholarships</a>
+        </div>
+    </section>
+}
+else
+{
+    <!-- ======================== SCHOLARSHIP HERO HEADER ======================== -->
+    <section class="detail-hero">
+        <div class="detail-hero-bg" aria-hidden="true"></div>
+        <div class="detail-hero-scrim" aria-hidden="true"></div>
+
+        <div class="studify-container detail-hero-inner">
+            <!-- Breadcrumbs -->
+            <nav class="detail-breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">/</span>
+                <a href="/scholarships">Scholarships</a>
+                <span aria-hidden="true">/</span>
+                <a href="@GetCountryUrl(_scholarship.Country)">@_scholarship.Country</a>
+                <span aria-hidden="true">/</span>
+                <span class="crumb-current" title="@_scholarship.Title">@_scholarship.Title</span>
+            </nav>
+
+            <!-- Classification Pills -->
+            <div class="detail-badges-row">
+                <span class="detail-badge @(IsFullyFunded ? "badge-amber-solid" : "badge-amber")">
+                    @_scholarship.ScholarshipType
+                </span>
+                <span class="detail-badge badge-glass">@_scholarship.DegreeLevel</span>
+                <span class="detail-badge badge-glass">@_scholarship.FieldOfStudy</span>
+            </div>
+
+            <h1 class="detail-title">@_scholarship.Title</h1>
+
+            <!-- Host Institution & Location Bar -->
+            <div class="detail-host-bar">
+                <div class="host-item host-uni">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 21h18"></path>
+                        <path d="M5 21V7l8-4v18"></path>
+                        <path d="M19 21V11l-6-4"></path>
+                        <path d="M9 9v.01"></path>
+                        <path d="M9 12v.01"></path>
+                        <path d="M9 15v.01"></path>
+                        <path d="M9 18v.01"></path>
+                    </svg>
+                    <span>@_scholarship.UniversityName</span>
+                </div>
+
+                <span class="host-sep" aria-hidden="true">&bull;</span>
+
+                <a href="@GetCountryUrl(_scholarship.Country)" class="host-item host-country">
+                    <CountryFlag Country="@_scholarship.Country" CssClass="flag-sm" />
+                    <span>@FormatLocation(_scholarship.City, _scholarship.Country)</span>
+                </a>
+            </div>
+
+            <!-- Live Countdown Timer -->
+            <div class="hero-live-row">
+                @if (_remainingTime > TimeSpan.Zero)
+                {
+                    <div class="hero-countdown-box" aria-label="Time remaining until deadline">
+                        <div class="countdown-header-row">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span class="countdown-caption">Deadline Countdown</span>
+                        </div>
+                        <div class="countdown-units">
+                            <div class="countdown-unit">
+                                <span class="unit-num">@_remainingTime.Days</span>
+                                <span class="unit-lbl">Days</span>
+                            </div>
+                            <span class="countdown-colon" aria-hidden="true">:</span>
+                            <div class="countdown-unit">
+                                <span class="unit-num">@_remainingTime.Hours.ToString("00")</span>
+                                <span class="unit-lbl">Hours</span>
+                            </div>
+                            <span class="countdown-colon" aria-hidden="true">:</span>
+                            <div class="countdown-unit">
+                                <span class="unit-num">@_remainingTime.Minutes.ToString("00")</span>
+                                <span class="unit-lbl">Mins</span>
+                            </div>
+                            <span class="countdown-colon" aria-hidden="true">:</span>
+                            <div class="countdown-unit countdown-unit-accent">
+                                <span class="unit-num unit-num-amber">@_remainingTime.Seconds.ToString("00")</span>
+                                <span class="unit-lbl">Secs</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="hero-countdown-closed">
+                        <span>Application Deadline Passed</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Signature Dual-Tone Wave -->
+        <div class="detail-wave-wrap" aria-hidden="true">
+            <svg class="detail-wave-svg" viewBox="0 0 1440 52" preserveAspectRatio="none">
+                <path d="M0,5 C160,34 320,44 520,49 L0,52 Z" fill="#DF8618"></path>
+                <path d="M1120,49 C1230,33 1335,12 1440,7 L1440,14 C1338,19 1235,38 1132,52 Z" fill="#DF8618"></path>
+                <path d="M0,20 C150,41 310,48 500,50 L1100,50 C1230,40 1335,20 1440,17 L1440,52 L0,52 Z" fill="#133428"></path>
+            </svg>
+        </div>
+    </section>
+
+    <!-- ======================== MAIN 2-COLUMN CONTENT ======================== -->
+    <section class="detail-workspace">
+        <div class="studify-container">
+            <div class="detail-layout">
+                <!-- Left Main Column -->
+                <div class="detail-main-col">
+                    <!-- 1. Overview -->
+                    <article class="detail-card">
+                        <div class="card-section-head">
+                            <span class="section-icon" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                </svg>
+                            </span>
+                            <h2 class="card-section-title">Scholarship Overview</h2>
+                        </div>
+                        <p class="overview-text">@_scholarship.Description</p>
+                    </article>
+
+                    <!-- 2. At-a-Glance Structured Facts -->
+                    <article class="detail-card">
+                        <div class="card-section-head">
+                            <span class="section-icon" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                </svg>
+                            </span>
+                            <h2 class="card-section-title">Key Program Details</h2>
+                        </div>
+
+                        <div class="facts-grid">
+                            <div class="fact-tile">
+                                <span class="fact-label">Host University</span>
+                                <span class="fact-value">@_scholarship.UniversityName</span>
+                            </div>
+
+                            <div class="fact-tile">
+                                <span class="fact-label">Country &amp; City</span>
+                                <span class="fact-value fact-country-val">
+                                    <CountryFlag Country="@_scholarship.Country" CssClass="flag-sm" />
+                                    <span>@FormatLocation(_scholarship.City, _scholarship.Country)</span>
+                                </span>
+                            </div>
+
+                            <div class="fact-tile">
+                                <span class="fact-label">Degree Level</span>
+                                <span class="fact-value">@_scholarship.DegreeLevel</span>
+                            </div>
+
+                            <div class="fact-tile">
+                                <span class="fact-label">Field of Study</span>
+                                <span class="fact-value">@_scholarship.FieldOfStudy</span>
+                            </div>
+
+                            <div class="fact-tile">
+                                <span class="fact-label">Funding Type</span>
+                                <span class="fact-value">@_scholarship.ScholarshipType</span>
+                            </div>
+
+                            <div class="fact-tile">
+                                <span class="fact-label">Language Proficiency</span>
+                                <span class="fact-value">@_scholarship.LanguageProficiencyRequirement</span>
+                            </div>
+
+                            <div class="fact-tile">
+                                <span class="fact-label">Application Fee</span>
+                                <span class="fact-value">@(string.IsNullOrWhiteSpace(_scholarship.ApplicationFee) ? "Free" : _scholarship.ApplicationFee)</span>
+                            </div>
+
+                            <div class="fact-tile">
+                                <span class="fact-label">@(_scholarship.NumberOfAwards.HasValue ? "Awards Available" : "Program Start")</span>
+                                <span class="fact-value">
+                                    @if (_scholarship.NumberOfAwards.HasValue)
+                                    {
+                                        @($"{_scholarship.NumberOfAwards.Value:N0} awards")
+                                    }
+                                    else if (_scholarship.StartDate.HasValue)
+                                    {
+                                        @_scholarship.StartDate.Value.ToString("MMM yyyy")
+                                    }
+                                    else
+                                    {
+                                        <span>See official portal</span>
+                                    }
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 3. Eligible Degree Programs -->
+                    @if (_scholarship.EligibleDegreeProgramList.Count > 0 || !string.IsNullOrWhiteSpace(_scholarship.EligibleDegreePrograms))
+                    {
+                        <article class="detail-card">
+                            <div class="card-section-head">
+                                <span class="section-icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                                        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                                    </svg>
+                                </span>
+                                <h2 class="card-section-title">Eligible Degree Programs</h2>
+                            </div>
+
+                            <div class="program-chips-grid">
+                                @if (_scholarship.EligibleDegreeProgramList.Count > 0)
+                                {
+                                    @foreach (var program in _scholarship.EligibleDegreeProgramList)
+                                    {
+                                        <a href="@GetProgramSearchUrl(program)" class="program-chip">
+                                            <span class="program-dot" aria-hidden="true"></span>
+                                            <span>@program</span>
+                                        </a>
+                                    }
+                                }
+                                else
+                                {
+                                    <p class="overview-text mb-0">@_scholarship.EligibleDegreePrograms</p>
+                                }
+                            </div>
+                        </article>
+                    }
+
+                    <!-- 4. Financial Coverage & Benefits -->
+                    @if (!string.IsNullOrWhiteSpace(_scholarship.CoverageDetails))
+                    {
+                        <article class="detail-card">
+                            <div class="card-section-head">
+                                <span class="section-icon section-icon-amber" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                                    </svg>
+                                </span>
+                                <h2 class="card-section-title">Financial Coverage &amp; Benefits</h2>
+                            </div>
+
+                            <ul class="structured-bullet-list coverage-list">
+                                @foreach (var point in SplitDetails(_scholarship.CoverageDetails))
+                                {
+                                    <li>@point</li>
+                                }
+                            </ul>
+                        </article>
+                    }
+
+                    <!-- 5. Eligibility Criteria -->
+                    @if (!string.IsNullOrWhiteSpace(_scholarship.EligibilityCriteria))
+                    {
+                        <article class="detail-card">
+                            <div class="card-section-head">
+                                <span class="section-icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                    </svg>
+                                </span>
+                                <h2 class="card-section-title">Eligibility Criteria</h2>
+                            </div>
+
+                            <ul class="structured-bullet-list eligibility-list">
+                                @foreach (var point in SplitDetails(_scholarship.EligibilityCriteria))
+                                {
+                                    <li>@point</li>
+                                }
+                            </ul>
+                        </article>
+                    }
+
+                    <!-- 6. Required Documents -->
+                    @if (!string.IsNullOrWhiteSpace(_scholarship.RequiredDocuments))
+                    {
+                        <article class="detail-card">
+                            <div class="card-section-head">
+                                <span class="section-icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                    </svg>
+                                </span>
+                                <h2 class="card-section-title">Required Documents</h2>
+                            </div>
+
+                            <div class="documents-checklist">
+                                @foreach (var doc in SplitDetails(_scholarship.RequiredDocuments))
+                                {
+                                    <div class="doc-item">
+                                        <span class="doc-check-box" aria-hidden="true">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                            </svg>
+                                        </span>
+                                        <span>@doc</span>
+                                    </div>
+                                }
+                            </div>
+                        </article>
+                    }
+
+                    <!-- 7. Scholarship Updates & Announcements -->
+                    <article class="detail-card">
+                        <div class="card-section-head">
+                            <span class="section-icon section-icon-amber" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                </svg>
+                            </span>
+                            <h2 class="card-section-title">Official Updates &amp; Announcements</h2>
+                        </div>
+
+                        @if (_scholarship.RecentUpdates.Count == 0)
+                        {
+                            <p class="text-muted small mb-0">
+                                No recent updates or deadline changes have been posted. Click <strong>Get Scholarship Updates</strong> to be notified by email if anything changes.
+                            </p>
+                        }
+                        else
+                        {
+                            <div class="updates-timeline">
+                                @foreach (var upd in _scholarship.RecentUpdates)
+                                {
+                                    <div class="update-entry">
+                                        <div class="update-entry-meta">
+                                            <span class="update-type-pill">@upd.UpdateType</span>
+                                            <span class="update-date">@upd.CreatedAt.ToString("dd MMM yyyy")</span>
+                                        </div>
+                                        <h3 class="update-entry-title">@upd.Title</h3>
+                                        <p class="update-entry-msg">@upd.Message</p>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </article>
+                </div>
+
+                <!-- Right Sticky Action Sidebar -->
+                <aside class="detail-sidebar-col" aria-label="Scholarship actions">
+                    <div class="action-card">
+                        <div class="deadline-box">
+                            <span class="deadline-kicker">Application Deadline</span>
+                            <div class="deadline-main-row">
+                                <strong class="deadline-big-date">@_scholarship.Deadline.ToString("dd MMM yyyy")</strong>
+                                @if (!_scholarship.IsExpired && _remainingTime > TimeSpan.Zero)
+                                {
+                                    <span class="deadline-days-pill @(DisplayDaysLeft <= 21 ? "urgent" : "")">
+                                        @(DisplayDaysLeft == 0 ? "Today" : $"{DisplayDaysLeft}d left")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="deadline-days-pill expired">Closed</span>
+                                }
+                            </div>
+                            @if (_scholarship.StartDate.HasValue)
+                            {
+                                <span class="start-date-note">Program intake begins @_scholarship.StartDate.Value.ToString("MMMM yyyy")</span>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(_actionNotice))
+                        {
+                            <div class="action-feedback @(_actionIsError ? "is-error" : "is-success")" role="status">
+                                @_actionNotice
+                            </div>
+                        }
+
+                        <!-- Primary Official Apply CTA -->
+                        <a href="@_scholarship.OfficialLink"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="apply-official-btn">
+                            <span>Apply on Official Portal</span>
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                <polyline points="15 3 21 3 21 9"></polyline>
+                                <line x1="10" y1="14" x2="21" y2="3"></line>
+                            </svg>
+                        </a>
+
+                        <!-- Get Scholarship Updates CTA (Email Alert Subscription) -->
+                        <button type="button"
+                                class="updates-btn @(_scholarship.IsSubscribed ? "is-subscribed" : "")"
+                                disabled="@_isBusy"
+                                @onclick="HandleGetUpdatesClickAsync">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="@(_scholarship.IsSubscribed ? "currentColor" : "none")" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                            </svg>
+                            <span>@(_scholarship.IsSubscribed ? "Subscribed to Updates" : "Get Scholarship Updates")</span>
+                        </button>
+
+                        @if (!_isAuthenticated)
+                        {
+                            <p class="auth-hint-text">
+                                <a href="/login?returnUrl=@Uri.EscapeDataString($"/scholarships/{Id}")">Sign in</a> to receive deadline reminders and updates at your registered email.
+                            </p>
+                        }
+                        else if (_scholarship.IsSubscribed)
+                        {
+                            <div class="subscription-prefs-box">
+                                <label class="pref-toggle-row">
+                                    <input type="checkbox" checked="@_notifyDeadlines" @onchange="ToggleDeadlinePrefAsync" />
+                                    <span>Deadline reminders (7, 3, 1d)</span>
+                                </label>
+                                <label class="pref-toggle-row">
+                                    <input type="checkbox" checked="@_notifyUpdates" @onchange="ToggleUpdatePrefAsync" />
+                                    <span>Program &amp; eligibility changes</span>
+                                </label>
+                            </div>
+                        }
+
+                        <!-- Bookmark Action -->
+                        <button type="button"
+                                class="bookmark-action-btn @(_scholarship.IsBookmarked ? "is-bookmarked" : "")"
+                                disabled="@_isBusy"
+                                @onclick="HandleBookmarkAsync">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="@(_scholarship.IsBookmarked ? "currentColor" : "none")" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            <span>@(_scholarship.IsBookmarked ? "Bookmarked" : "Bookmark Scholarship")</span>
+                        </button>
+
+                        @if (_isAuthenticated && _scholarship.IsBookmarked)
+                        {
+                            <div class="bookmark-notes-box">
+                                @if (_isEditingNote)
+                                {
+                                    <label class="notes-label" for="bookmark-notes-input">Personal Notes</label>
+                                    <textarea id="bookmark-notes-input"
+                                              class="notes-textarea"
+                                              rows="3"
+                                              maxlength="500"
+                                              placeholder="Add your document or reminder notes..."
+                                              @bind="_bookmarkNotes"></textarea>
+                                    <div class="notes-editor-actions">
+                                        <button type="button" class="notes-cancel-btn" disabled="@_isBusy" @onclick="CancelEditingNote">
+                                            Cancel
+                                        </button>
+                                        <button type="button" class="notes-save-btn" disabled="@_isBusy" @onclick="SaveBookmarkNotesAsync">
+                                            Save Note
+                                        </button>
+                                    </div>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(_savedBookmarkNotes))
+                                {
+                                    <div class="notes-saved-card">
+                                        <div class="notes-saved-head">
+                                            <span class="notes-label">Personal Notes</span>
+                                            <button type="button" class="notes-edit-btn" disabled="@_isBusy" @onclick="StartEditingNote">
+                                                Edit Note
+                                            </button>
+                                        </div>
+                                        <p class="notes-saved-text">@_savedBookmarkNotes</p>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <button type="button" class="notes-add-trigger" disabled="@_isBusy" @onclick="StartEditingNote">
+                                        + Add Personal Note
+                                    </button>
+                                }
+                            </div>
+                        }
+
+                        <div class="action-card-footer">
+                            <a href="@GetCountryUrl(_scholarship.Country)" class="footer-explore-link">
+                                More scholarships in @_scholarship.Country &rarr;
+                            </a>
+                            <a href="/scholarships" class="footer-explore-link">
+                                &larr; Back to all scholarships
+                            </a>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================== SIMILAR SCHOLARSHIPS ======================== -->
+    @if (_similarScholarships.Count > 0)
+    {
+        <section class="similar-section">
+            <div class="studify-container">
+                <div class="similar-header">
+                    <div>
+                        <span class="section-eyebrow">You Might Also Like</span>
+                        <h2 class="section-heading">Similar <span class="section-heading-accent">Scholarships</span></h2>
+                    </div>
+                    <a href="@GetSimilarFilterUrl(_scholarship)" class="btn-studify-outline">Explore Related</a>
+                </div>
+
+                <div class="similar-grid">
+                    @foreach (var item in _similarScholarships)
+                    {
+                        <ScholarshipCard Scholarship="item"
+                                         OnSelect="NavigateToScholarship"
+                                         OnBookmarkToggle="HandleSimilarBookmarkToggle" />
+                    }
+                </div>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private ScholarshipDetailDto? _scholarship;
+    private List<ScholarshipSummaryDto> _similarScholarships = [];
+    private PersistingComponentStateSubscription _persistingSubscription;
+
+    private int _loadedId;
+    private bool _isLoading = true;
+    private bool _notFound;
+    private bool _isAuthenticated;
+    private int? _currentUserId;
+    private bool _isBusy;
+
+    private bool _notifyDeadlines = true;
+    private bool _notifyUpdates = true;
+    private string _bookmarkNotes = string.Empty;
+    private string _savedBookmarkNotes = string.Empty;
+    private bool _isEditingNote;
+
+    private string? _actionNotice;
+    private bool _actionIsError;
+
+    private TimeSpan _remainingTime;
+    private CancellationTokenSource? _timerCts;
+
+    private bool IsFullyFunded =>
+        _scholarship?.ScholarshipType.Contains("Fully", StringComparison.OrdinalIgnoreCase) == true;
+
+    private int DisplayDaysLeft =>
+        _remainingTime > TimeSpan.Zero ? _remainingTime.Days : 0;
+
+    protected override void OnInitialized()
+    {
+        _persistingSubscription = ApplicationState.RegisterOnPersisting(PersistState);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && _timerCts is null)
+        {
+            StartCountdownLoop();
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == Id && _scholarship is not null)
+            return;
+
+        _loadedId = Id;
+        _actionNotice = null;
+        _isLoading = true;
+        _notFound = false;
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        _currentUserId = authState.User.GetUserIdOrNull();
+        _isAuthenticated = _currentUserId.HasValue;
+        var isAdmin = authState.User.IsAdmin();
+
+        if (ApplicationState.TryTakeFromJson<ScholarshipDetailDto>($"detail-{Id}", out var restoredDetail) &&
+            ApplicationState.TryTakeFromJson<List<ScholarshipSummaryDto>>($"similar-{Id}", out var restoredSimilar))
+        {
+            _scholarship = restoredDetail;
+            _similarScholarships = restoredSimilar ?? [];
+            _notFound = _scholarship is null;
+        }
+        else
+        {
+            await LoadDetailsAsync(isAdmin);
+        }
+
+        await OverlayUserStateAsync();
+        UpdateRemainingTime();
+        _isLoading = false;
+    }
+
+    private void UpdateRemainingTime()
+    {
+        if (_scholarship is null)
+        {
+            _remainingTime = TimeSpan.Zero;
+            return;
+        }
+
+        var diff = _scholarship.Deadline.ToUniversalTime() - DateTime.UtcNow;
+        _remainingTime = diff > TimeSpan.Zero ? diff : TimeSpan.Zero;
+    }
+
+    private void StartCountdownLoop()
+    {
+        _timerCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        var token = cts.Token;
+        _timerCts = cts;
+
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(token))
+                {
+                    if (_scholarship is null) continue;
+                    UpdateRemainingTime();
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Normal shutdown when leaving page
+            }
+        }, token);
+    }
+
+    private Task PersistState()
+    {
+        if (_scholarship is not null)
+        {
+            ApplicationState.PersistAsJson($"detail-{Id}", _scholarship);
+            ApplicationState.PersistAsJson($"similar-{Id}", _similarScholarships);
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadDetailsAsync(bool isAdmin)
+    {
+        try
+        {
+            _scholarship = await ScholarshipService.GetByIdAsync(Id, _currentUserId, isAdmin, countView: true);
+
+            try
+            {
+                _similarScholarships = await ScholarshipService.GetSimilarAsync(Id, 3);
+            }
+            catch
+            {
+                _similarScholarships = [];
+            }
+        }
+        catch
+        {
+            _notFound = true;
+            _scholarship = null;
+        }
+    }
+
+    private async Task OverlayUserStateAsync()
+    {
+        if (!_currentUserId.HasValue || _scholarship is null) return;
+
+        try
+        {
+            var bookmarks = await BookmarkService.GetBookmarksAsync(_currentUserId.Value);
+            var currentBookmark = bookmarks.FirstOrDefault(b => b.ScholarshipId == Id);
+            _scholarship.IsBookmarked = currentBookmark is not null;
+            _savedBookmarkNotes = currentBookmark?.Notes?.Trim() ?? string.Empty;
+            _bookmarkNotes = _savedBookmarkNotes;
+            _isEditingNote = false;
+
+            var subs = await SubscriptionService.GetSubscriptionsAsync(_currentUserId.Value);
+            var currentSub = subs.FirstOrDefault(s => s.ScholarshipId == Id && s.IsActive);
+            _scholarship.IsSubscribed = currentSub is not null;
+            if (currentSub is not null)
+            {
+                _notifyDeadlines = currentSub.NotifyDeadlineAlerts;
+                _notifyUpdates = currentSub.NotifyUpdateAlerts;
+            }
+
+            var bookmarkedSet = bookmarks.Select(b => b.ScholarshipId).ToHashSet();
+            foreach (var sim in _similarScholarships)
+            {
+                sim.IsBookmarked = bookmarkedSet.Contains(sim.Id);
+            }
+        }
+        catch
+        {
+            // Keep baseline state if user lookup encounters transient error
+        }
+    }
+
+    private async Task HandleGetUpdatesClickAsync()
+    {
+        if (_scholarship is null) return;
+
+        if (!_currentUserId.HasValue)
+        {
+            Navigation.NavigateTo($"/login?returnUrl={Uri.EscapeDataString($"/scholarships/{Id}")}");
+            return;
+        }
+
+        _isBusy = true;
+        _actionNotice = null;
+        _actionIsError = false;
+
+        try
+        {
+            if (_scholarship.IsSubscribed)
+            {
+                await SubscriptionService.UnsubscribeAsync(_currentUserId.Value, _scholarship.Id);
+                _scholarship.IsSubscribed = false;
+                _scholarship.SubscriberCount = Math.Max(0, _scholarship.SubscriberCount - 1);
+                _actionNotice = "Unsubscribed from email alerts for this scholarship.";
+            }
+            else
+            {
+                await SubscriptionService.SubscribeAsync(_currentUserId.Value, new SubscribeRequest
+                {
+                    ScholarshipId = _scholarship.Id,
+                    NotifyDeadlineAlerts = _notifyDeadlines,
+                    NotifyUpdateAlerts = _notifyUpdates
+                });
+                _scholarship.IsSubscribed = true;
+                _scholarship.SubscriberCount++;
+                _actionNotice = "Subscribed! You will receive deadline reminders and updates to your registered email.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _actionIsError = true;
+            _actionNotice = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ToggleDeadlinePrefAsync(ChangeEventArgs e)
+    {
+        _notifyDeadlines = e.Value is bool b && b;
+        await SaveSubscriptionPrefsAsync();
+    }
+
+    private async Task ToggleUpdatePrefAsync(ChangeEventArgs e)
+    {
+        _notifyUpdates = e.Value is bool b && b;
+        await SaveSubscriptionPrefsAsync();
+    }
+
+    private async Task SaveSubscriptionPrefsAsync()
+    {
+        if (_scholarship is null || !_currentUserId.HasValue || !_scholarship.IsSubscribed) return;
+
+        try
+        {
+            await SubscriptionService.UpdateAsync(_currentUserId.Value, _scholarship.Id, new UpdateSubscriptionRequest
+            {
+                NotifyDeadlineAlerts = _notifyDeadlines,
+                NotifyUpdateAlerts = _notifyUpdates
+            });
+            _actionIsError = false;
+            _actionNotice = "Alert preferences updated.";
+        }
+        catch (Exception ex)
+        {
+            _actionIsError = true;
+            _actionNotice = ex.Message;
+        }
+    }
+
+    private async Task HandleBookmarkAsync()
+    {
+        if (_scholarship is null) return;
+
+        if (!_currentUserId.HasValue)
+        {
+            Navigation.NavigateTo($"/login?returnUrl={Uri.EscapeDataString($"/scholarships/{Id}")}");
+            return;
+        }
+
+        _isBusy = true;
+        _actionNotice = null;
+        _actionIsError = false;
+
+        try
+        {
+            var isBookmarked = await BookmarkService.ToggleAsync(_currentUserId.Value, _scholarship.Id);
+            _scholarship.IsBookmarked = isBookmarked;
+            _scholarship.BookmarkCount += isBookmarked ? 1 : -1;
+            if (_scholarship.BookmarkCount < 0) _scholarship.BookmarkCount = 0;
+
+            if (!isBookmarked)
+            {
+                _bookmarkNotes = string.Empty;
+                _savedBookmarkNotes = string.Empty;
+                _isEditingNote = false;
+            }
+
+            _actionNotice = isBookmarked
+                ? "Added to your bookmarks in Student Dashboard."
+                : "Removed from your bookmarks.";
+        }
+        catch (Exception ex)
+        {
+            _actionIsError = true;
+            _actionNotice = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void StartEditingNote()
+    {
+        _bookmarkNotes = _savedBookmarkNotes;
+        _isEditingNote = true;
+    }
+
+    private void CancelEditingNote()
+    {
+        _bookmarkNotes = _savedBookmarkNotes;
+        _isEditingNote = false;
+    }
+
+    private async Task SaveBookmarkNotesAsync()
+    {
+        if (_scholarship is null || !_currentUserId.HasValue || !_scholarship.IsBookmarked) return;
+
+        _isBusy = true;
+        try
+        {
+            var cleaned = string.IsNullOrWhiteSpace(_bookmarkNotes) ? null : _bookmarkNotes.Trim();
+            await BookmarkService.UpdateNotesAsync(_currentUserId.Value, _scholarship.Id, cleaned);
+            _savedBookmarkNotes = cleaned ?? string.Empty;
+            _bookmarkNotes = _savedBookmarkNotes;
+            _isEditingNote = false;
+            _actionIsError = false;
+            _actionNotice = string.IsNullOrEmpty(_savedBookmarkNotes) ? "Bookmark note cleared." : "Bookmark note saved.";
+        }
+        catch (Exception ex)
+        {
+            _actionIsError = true;
+            _actionNotice = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void NavigateToScholarship(int scholarshipId)
+    {
+        Navigation.NavigateTo($"/scholarships/{scholarshipId}");
+    }
+
+    private async Task HandleSimilarBookmarkToggle(int scholarshipId)
+    {
+        if (!_currentUserId.HasValue)
+        {
+            Navigation.NavigateTo($"/login?returnUrl={Uri.EscapeDataString($"/scholarships/{Id}")}");
+            return;
+        }
+
+        try
+        {
+            var isBookmarked = await BookmarkService.ToggleAsync(_currentUserId.Value, scholarshipId);
+            var target = _similarScholarships.FirstOrDefault(s => s.Id == scholarshipId);
+            if (target is not null)
+            {
+                target.IsBookmarked = isBookmarked;
+            }
+        }
+        catch
+        {
+            // Ignore transient bookmark errors on cards
+        }
+    }
+
+    private static IEnumerable<string> SplitDetails(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) yield break;
+
+        var primarySegments = text.Split(['\r', '\n', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var segment in primarySegments)
+        {
+            var parts = SplitOutsideParentheses(segment);
+            foreach (var raw in parts)
+            {
+                var item = raw.Trim();
+                if (item.StartsWith("and ", StringComparison.OrdinalIgnoreCase))
+                {
+                    item = item[4..].TrimStart();
+                }
+
+                if (item.Length > 0)
+                {
+                    yield return char.ToUpperInvariant(item[0]) + item[1..];
+                }
+            }
+        }
+    }
+
+    private static List<string> SplitOutsideParentheses(string input)
+    {
+        var result = new List<string>();
+        int depth = 0;
+        int start = 0;
+
+        for (int i = 0; i < input.Length; i++)
+        {
+            char c = input[i];
+            if (c == '(') depth++;
+            else if (c == ')' && depth > 0) depth--;
+            // Only split on commas followed by whitespace outside parentheses (preserves $5,000 and parenthetical lists)
+            else if (c == ',' && depth == 0 && i + 1 < input.Length && char.IsWhiteSpace(input[i + 1]))
+            {
+                var part = input[start..i].Trim();
+                if (part.Length > 0) result.Add(part);
+                start = i + 1;
+            }
+        }
+
+        var tail = input[start..].Trim();
+        if (tail.Length > 0) result.Add(tail);
+        return result;
+    }
+
+    private static string FormatLocation(string? city, string country) =>
+        string.IsNullOrWhiteSpace(city) ? country : $"{city}, {country}";
+
+    private string GetCountryUrl(string country) =>
+        Navigation.GetUriWithQueryParameters("/scholarships", new Dictionary<string, object?> { ["country"] = country });
+
+    private string GetProgramSearchUrl(string program) =>
+        Navigation.GetUriWithQueryParameters("/scholarships", new Dictionary<string, object?> { ["search"] = program });
+
+    private string GetSimilarFilterUrl(ScholarshipDetailDto s) =>
+        Navigation.GetUriWithQueryParameters("/scholarships", new Dictionary<string, object?>
+        {
+            ["fieldOfStudy"] = s.FieldOfStudy,
+            ["degreeLevel"] = s.DegreeLevel
+        });
+
+    public void Dispose()
+    {
+        _timerCts?.Cancel();
+        _persistingSubscription.Dispose();
+    }
+}

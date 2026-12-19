@@ -1,0 +1,1821 @@
+@page "/student-dashboard"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Options
+@using Studify.Common.Settings
+@inject IDashboardService DashboardService
+@inject IBookmarkService BookmarkService
+@inject ISubscriptionService SubscriptionService
+@inject IAlertPreferenceService AlertPreferenceService
+@inject IUserService UserService
+@inject INotificationService NotificationService
+@inject IScholarshipService ScholarshipService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IOptions<FirebaseSettings> FirebaseOptions
+
+<PageTitle>Student Dashboard &mdash; Studify</PageTitle>
+
+@if (_isLoading)
+{
+    <section class="dash-loading-section">
+        <div class="studify-container">
+            <div class="dash-skeleton-hero"></div>
+            <div class="dash-skeleton-grid">
+                <div class="dash-skeleton-card"></div>
+                <div class="dash-skeleton-card"></div>
+                <div class="dash-skeleton-card"></div>
+            </div>
+        </div>
+    </section>
+}
+else if (_dashboard is null)
+{
+    <section class="dash-empty-shell">
+        <div class="studify-container">
+            <div class="dash-error-card">
+                <h2>Unable to load your dashboard</h2>
+                <p>@(_errorMessage ?? "Please sign in again to access your student portal.")</p>
+                <a href="/login?returnUrl=/student-dashboard" class="dash-btn-primary">Sign In</a>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+    <!-- =========================================================
+         HERO HEADER (Editorial Collegiate Forest + Gold Wave)
+    ========================================================== -->
+    <section class="dash-hero">
+        <div class="dash-hero-bg" aria-hidden="true"></div>
+        <div class="dash-hero-scrim" aria-hidden="true"></div>
+
+        <div class="studify-container dash-hero-inner">
+            <nav class="dash-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">/</span>
+                <span>Student Dashboard</span>
+            </nav>
+
+            <div class="dash-hero-top">
+                <div class="dash-hero-identity">
+                    <h1 class="dash-hero-title">
+                        Welcome back, <span class="text-amber">@GetFirstName(_dashboard.Profile.FullName)</span>
+                    </h1>
+
+                    <p class="dash-hero-sub">
+                        Track upcoming application deadlines, manage your bookmarked awards, and tailor scholarship notifications sent to
+                        <strong>@_dashboard.Profile.Email</strong>.
+                    </p>
+                </div>
+
+                <div class="dash-hero-actions">
+                    <a href="/scholarships" class="dash-btn-amber">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        Browse Scholarships
+                    </a>
+
+                    @if (_isAdminUser)
+                    {
+                        <a href="/admin-dashboard" class="dash-btn-glass">
+                            Admin Console
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- 4 KPI Stat Cards -->
+            <div class="dash-kpi-grid">
+                <button type="button" class="dash-kpi-card" @onclick='() => SwitchTab("bookmarks")'>
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Saved Bookmarks</span>
+                        <svg class="dash-kpi-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                    </div>
+                    <span class="dash-kpi-value">@_dashboard.BookmarkCount</span>
+                    <span class="dash-kpi-meta">Shortlisted awards & notes</span>
+                </button>
+
+                <button type="button" class="dash-kpi-card" @onclick='() => SwitchTab("subscriptions")'>
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Active Subscriptions</span>
+                        <svg class="dash-kpi-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                    </div>
+                    <span class="dash-kpi-value">@_dashboard.ActiveSubscriptionCount</span>
+                    <span class="dash-kpi-meta">Tracked deadline &amp; update feeds</span>
+                </button>
+
+                <button type="button" class="dash-kpi-card" @onclick='() => SwitchTab("alerts")'>
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Custom Alert Rules</span>
+                        <svg class="dash-kpi-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                        </svg>
+                    </div>
+                    <span class="dash-kpi-value">@_dashboard.AlertPreferenceCount</span>
+                    <span class="dash-kpi-meta">
+                        Auto-matching: @(_dashboard.Profile.ReceiveNewScholarshipAlerts ? "Active" : "Paused")
+                    </span>
+                </button>
+
+                <button type="button" class="dash-kpi-card" @onclick='() => SwitchTab("notifications")'>
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Notifications</span>
+                        <svg class="dash-kpi-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                    </div>
+                    <span class="dash-kpi-value">@_notifResult.TotalCount</span>
+                    <span class="dash-kpi-meta">Dashboard &amp; email alert history</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="dash-hero-wave" aria-hidden="true">
+            <svg viewBox="0 0 1440 72" preserveAspectRatio="none">
+                <path d="M0,26 C360,68 1080,68 1440,26 L1440,72 L0,72 Z" fill="#df8618" opacity="0.9"></path>
+                <path d="M0,34 C360,72 1080,72 1440,34 L1440,72 L0,72 Z" fill="#f8f7f2"></path>
+            </svg>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         DASHBOARD BODY & TAB NAVIGATION
+    ========================================================== -->
+    <section class="dash-body">
+        <div class="studify-container">
+
+            @if (!string.IsNullOrWhiteSpace(_bannerMessage))
+            {
+                <div class="dash-toast @(_bannerIsError ? "toast-error" : "toast-success")" role="status">
+                    <span>@_bannerMessage</span>
+                    <button type="button" class="toast-close" aria-label="Dismiss message" @onclick="ClearBanner">&times;</button>
+                </div>
+            }
+
+            <!-- Navigation Tabs -->
+            <div class="dash-tabs-bar" role="tablist" aria-label="Student Dashboard Sections">
+                <button type="button" role="tab" aria-selected="@(_activeTab == "overview")"
+                        class="dash-tab-btn @(_activeTab == "overview" ? "active" : "")"
+                        @onclick='() => SwitchTab("overview")'>
+                    Overview
+                </button>
+
+                <button type="button" role="tab" aria-selected="@(_activeTab == "bookmarks")"
+                        class="dash-tab-btn @(_activeTab == "bookmarks" ? "active" : "")"
+                        @onclick='() => SwitchTab("bookmarks")'>
+                    Saved Bookmarks
+                    <span class="tab-count">@_bookmarks.Count</span>
+                </button>
+
+                <button type="button" role="tab" aria-selected="@(_activeTab == "subscriptions")"
+                        class="dash-tab-btn @(_activeTab == "subscriptions" ? "active" : "")"
+                        @onclick='() => SwitchTab("subscriptions")'>
+                    Subscriptions
+                    <span class="tab-count">@_subscriptions.Count</span>
+                </button>
+
+                <button type="button" role="tab" aria-selected="@(_activeTab == "alerts")"
+                        class="dash-tab-btn @(_activeTab == "alerts" ? "active" : "")"
+                        @onclick='() => SwitchTab("alerts")'>
+                    Alert Rules
+                    <span class="tab-count">@_alertPreferences.Count</span>
+                </button>
+
+                <button type="button" role="tab" aria-selected="@(_activeTab == "notifications")"
+                        class="dash-tab-btn @(_activeTab == "notifications" ? "active" : "")"
+                        @onclick='() => SwitchTab("notifications")'>
+                    Notification History
+                    <span class="tab-count">@_notifResult.TotalCount</span>
+                </button>
+
+                <button type="button" role="tab" aria-selected="@(_activeTab == "profile")"
+                        class="dash-tab-btn @(_activeTab == "profile" ? "active" : "")"
+                        @onclick='() => SwitchTab("profile")'>
+                    Profile &amp; Password
+                </button>
+            </div>
+
+            <!-- =====================================================
+                 TAB 1: OVERVIEW & RECOMMENDATIONS
+            ====================================================== -->
+            @if (_activeTab == "overview")
+            {
+                <div class="dash-overview-grid">
+                    <div class="dash-main-col">
+                        <!-- Upcoming Deadlines Calendar -->
+                        <div class="dash-panel">
+                            <div class="dash-panel-head">
+                                <div>
+                                    <span class="dash-eyebrow">Deadline Calendar</span>
+                                    <h2>Upcoming Subscribed Deadlines</h2>
+                                </div>
+                                <button type="button" class="dash-link-btn" @onclick='() => SwitchTab("subscriptions")'>
+                                    Manage Subscriptions &rarr;
+                                </button>
+                            </div>
+
+                            @if (_dashboard.UpcomingDeadlines.Count == 0)
+                            {
+                                <div class="dash-empty-box">
+                                    <p>You have no upcoming subscribed scholarship deadlines right now.</p>
+                                    <a href="/scholarships" class="dash-btn-outline">Find Scholarships to Track</a>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="deadline-calendar-list">
+                                    @foreach (var item in _dashboard.UpcomingDeadlines)
+                                    {
+                                        <div class="deadline-cal-row">
+                                            <div class="cal-date-box @(item.DaysUntilDeadline <= 7 ? "cal-urgent" : "")">
+                                                <span class="cal-month">@item.Deadline.ToString("MMM").ToUpperInvariant()</span>
+                                                <span class="cal-day">@item.Deadline.ToString("dd")</span>
+                                                <span class="cal-year">@item.Deadline.Year</span>
+                                            </div>
+
+                                            <div class="cal-info">
+                                                <div class="cal-meta">
+                                                    <CountryFlag Country="@item.Country" CssClass="flag-sm" />
+                                                    <span>@item.Country</span>
+                                                    <span>&bull;</span>
+                                                    <span class="cal-uni">@item.UniversityName</span>
+                                                </div>
+                                                <a href="/scholarships/@item.ScholarshipId" class="cal-title">@item.ScholarshipTitle</a>
+                                            </div>
+
+                                            <div class="cal-right">
+                                                <span class="countdown-pill @(item.DaysUntilDeadline <= 7 ? "pill-urgent" : "pill-open")">
+                                                    @FormatDaysRemaining(item.DaysUntilDeadline, item.IsExpired)
+                                                </span>
+                                                <a href="/scholarships/@item.ScholarshipId" class="cal-go">Open &rarr;</a>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Personalized Scholarship Recommendations -->
+                        <div class="dash-panel">
+                            <div class="dash-panel-head">
+                                <div>
+                                    <span class="dash-eyebrow">Personalized Matches</span>
+                                    <h2>Recommended For Your Profile</h2>
+                                    <p class="dash-panel-sub">
+                                        Curated based on
+                                        @BuildRecommendationContext(_dashboard.Profile)
+                                    </p>
+                                </div>
+                                <a href="/scholarships" class="dash-link-btn">All Awards &rarr;</a>
+                            </div>
+
+                            @if (_confirmUnbookmarkRecommendedId.HasValue)
+                            {
+                                <div class="dash-confirm-bar" role="alertdialog" aria-label="Confirm bookmark removal">
+                                    <span>
+                                        Remove <strong>@(_confirmUnbookmarkRecommendedTitle ?? "this scholarship")</strong> from your saved bookmarks?
+                                    </span>
+                                    <div class="dash-confirm-bar-actions">
+                                        <button type="button"
+                                                class="dash-btn-danger-solid btn-sm"
+                                                disabled="@_isMutating"
+                                                @onclick="ConfirmUnbookmarkRecommendedAsync">
+                                            Confirm Remove
+                                        </button>
+                                        <button type="button"
+                                                class="dash-btn-ghost btn-sm"
+                                                disabled="@_isMutating"
+                                                @onclick="CancelUnbookmarkRecommended">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+
+                            @if (_dashboard.RecommendedScholarships.Count == 0)
+                            {
+                                <div class="dash-empty-box">
+                                    <p>Complete your Degree Level and Field of Study in Profile settings for sharper recommendations.</p>
+                                    <button type="button" class="dash-btn-outline" @onclick='() => SwitchTab("profile")'>
+                                        Update Profile Preferences
+                                    </button>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="dash-rec-grid">
+                                    @foreach (var scholarship in _dashboard.RecommendedScholarships.Take(4))
+                                    {
+                                        <ScholarshipCard Scholarship="scholarship"
+                                                         OnSelect="OpenScholarship"
+                                                         OnBookmarkToggle="ToggleRecommendedBookmarkAsync" />
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Sidebar Column -->
+                    <aside class="dash-side-col">
+                        <!-- Recent Updates on Subscribed Scholarships -->
+                        <div class="dash-panel">
+                            <div class="dash-panel-head">
+                                <div>
+                                    <span class="dash-eyebrow">Curator Feed</span>
+                                    <h3>Recent Award Updates</h3>
+                                </div>
+                            </div>
+
+                            @if (_dashboard.RecentUpdates.Count == 0)
+                            {
+                                <p class="dash-side-empty">
+                                    No curator announcements yet on your subscribed scholarships. Click "Get Scholarship Updates" on any award page to monitor changes.
+                                </p>
+                            }
+                            else
+                            {
+                                <div class="update-feed-list">
+                                    @foreach (var upd in _dashboard.RecentUpdates)
+                                    {
+                                        <div class="update-feed-item">
+                                            <div class="update-feed-meta">
+                                                <span class="update-type-badge">@upd.UpdateType</span>
+                                                <span class="update-date">@upd.CreatedAt.ToString("dd MMM yyyy")</span>
+                                            </div>
+                                            <a href="/scholarships/@upd.ScholarshipId" class="update-award-name">
+                                                @upd.ScholarshipTitle
+                                            </a>
+                                            <strong class="update-headline">@upd.Title</strong>
+                                            <p class="update-excerpt">@upd.Message</p>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Recent Bookmarks Quick Panel -->
+                        <div class="dash-panel">
+                            <div class="dash-panel-head">
+                                <div>
+                                    <span class="dash-eyebrow">Saved List</span>
+                                    <h3>Recent Bookmarks</h3>
+                                </div>
+                                <button type="button" class="dash-link-btn" @onclick='() => SwitchTab("bookmarks")'>
+                                    View All
+                                </button>
+                            </div>
+
+                            @if (_dashboard.RecentBookmarks.Count == 0)
+                            {
+                                <p class="dash-side-empty">Bookmark scholarships to compare funding coverage and keep personal checklist notes.</p>
+                            }
+                            else
+                            {
+                                <div class="mini-list">
+                                    @foreach (var bm in _dashboard.RecentBookmarks)
+                                    {
+                                        <a href="/scholarships/@bm.ScholarshipId" class="mini-list-row">
+                                            <CountryFlag Country="@bm.Country" CssClass="flag-sm" />
+                                            <div class="mini-list-text">
+                                                <span class="mini-list-title">@bm.ScholarshipTitle</span>
+                                                <span class="mini-list-sub">
+                                                    @bm.UniversityName &bull; Due @bm.Deadline.ToString("dd MMM yyyy")
+                                                </span>
+                                            </div>
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </aside>
+                </div>
+            }
+
+            <!-- =====================================================
+                 TAB 2: SAVED BOOKMARKS MANAGER
+            ====================================================== -->
+            @if (_activeTab == "bookmarks")
+            {
+                <div class="dash-panel">
+                    <div class="dash-panel-head dash-head-wrap">
+                        <div>
+                            <span class="dash-eyebrow">Personal Shortlist</span>
+                            <h2>Saved Bookmarks Manager</h2>
+                            <p class="dash-panel-sub">Keep private application checklist notes and monitor deadline windows across your shortlisted awards.</p>
+                        </div>
+
+                        <div class="dash-head-tools">
+                            <input type="search"
+                                   class="dash-search-input"
+                                   placeholder="Filter bookmarks by title, university, country..."
+                                   @bind="_bookmarkSearch"
+                                   @bind:event="oninput" />
+                            <a href="/scholarships" class="dash-btn-primary">Explore More</a>
+                        </div>
+                    </div>
+
+                    @if (FilteredBookmarks.Count == 0)
+                    {
+                        <div class="dash-empty-box">
+                            <p>@(string.IsNullOrWhiteSpace(_bookmarkSearch) ? "You haven't bookmarked any scholarships yet." : "No saved bookmarks match your search filter.")</p>
+                            @if (!string.IsNullOrWhiteSpace(_bookmarkSearch))
+                            {
+                                <button type="button" class="dash-btn-outline" @onclick="() => _bookmarkSearch = string.Empty">Clear Filter</button>
+                            }
+                            else
+                            {
+                                <a href="/scholarships" class="dash-btn-outline">Browse Scholarships</a>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="manager-cards-list">
+                            @foreach (var bm in FilteredBookmarks)
+                            {
+                                <article class="manager-card">
+                                    <div class="manager-card-main">
+                                        <div class="manager-card-top">
+                                            <div class="manager-country-line">
+                                                <CountryFlag Country="@bm.Country" CssClass="flag-sm" />
+                                                <span>@bm.Country</span>
+                                                <span>&bull;</span>
+                                                <span class="manager-uni">@bm.UniversityName</span>
+                                            </div>
+                                            <div class="manager-badges">
+                                                <span class="tag-pill tag-sand">@bm.ScholarshipType</span>
+                                                <span class="tag-pill tag-ivory">@bm.DegreeLevel</span>
+                                                <span class="countdown-pill @(bm.IsExpired ? "pill-expired" : bm.DaysUntilDeadline <= 7 ? "pill-urgent" : "pill-open")">
+                                                    Due @bm.Deadline.ToString("dd MMM yyyy") &bull; @FormatDaysRemaining(bm.DaysUntilDeadline, bm.IsExpired)
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <h3 class="manager-title">
+                                            <a href="/scholarships/@bm.ScholarshipId">@bm.ScholarshipTitle</a>
+                                        </h3>
+
+                                        <!-- Personal Note Inline Section -->
+                                        @if (_editingBookmarkScholarshipId == bm.ScholarshipId)
+                                        {
+                                            <div class="note-editor-box">
+                                                <label for="note-@bm.ScholarshipId" class="note-label">Personal Application Notes</label>
+                                                <textarea id="note-@bm.ScholarshipId"
+                                                          class="note-textarea"
+                                                          rows="3"
+                                                          maxlength="500"
+                                                          placeholder="e.g., Need 2 recommendation letters &amp; IELTS 7.0 before October..."
+                                                          @bind="_editingBookmarkNotes"></textarea>
+                                                <div class="note-editor-actions">
+                                                    <span class="char-hint">@((_editingBookmarkNotes?.Length ?? 0))/500</span>
+                                                    <button type="button"
+                                                            class="dash-btn-primary btn-sm"
+                                                            disabled="@_isMutating"
+                                                            @onclick="() => SaveBookmarkNotesAsync(bm.ScholarshipId)">
+                                                        Save Notes
+                                                    </button>
+                                                    <button type="button"
+                                                            class="dash-btn-ghost btn-sm"
+                                                            disabled="@_isMutating"
+                                                            @onclick="CancelEditingNotes">
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="saved-note-preview">
+                                                @if (!string.IsNullOrWhiteSpace(bm.Notes))
+                                                {
+                                                    <span class="saved-note-label">Your note:</span>
+                                                    <span class="saved-note-text">@bm.Notes</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="saved-note-empty">No personal notes added yet.</span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <div class="manager-card-actions">
+                                        <a href="/scholarships/@bm.ScholarshipId" class="dash-btn-outline btn-sm">
+                                            View Details &rarr;
+                                        </a>
+                                        @if (_editingBookmarkScholarshipId != bm.ScholarshipId)
+                                        {
+                                            <button type="button"
+                                                    class="dash-btn-sand btn-sm"
+                                                    disabled="@_isMutating"
+                                                    @onclick="() => StartEditingNotes(bm)">
+                                                @(string.IsNullOrWhiteSpace(bm.Notes) ? "Add Note" : "Edit Note")
+                                            </button>
+                                        }
+                                         @if (_confirmRemoveBookmarkId == bm.ScholarshipId)
+                                         {
+                                             <div class="inline-confirm-group">
+                                                 <button type="button"
+                                                         class="dash-btn-danger-solid btn-sm"
+                                                         disabled="@_isMutating"
+                                                         @onclick="() => RemoveBookmarkAsync(bm.ScholarshipId)">
+                                                     Confirm Remove
+                                                 </button>
+                                                 <button type="button"
+                                                         class="dash-btn-ghost btn-sm"
+                                                         disabled="@_isMutating"
+                                                         @onclick="CancelRemoveBookmark">
+                                                     Cancel
+                                                 </button>
+                                             </div>
+                                         }
+                                         else
+                                         {
+                                             <button type="button"
+                                                     class="dash-btn-danger-outline btn-sm"
+                                                     disabled="@_isMutating"
+                                                     @onclick="() => RequestRemoveBookmark(bm.ScholarshipId)">
+                                                 Remove
+                                             </button>
+                                         }
+                                    </div>
+                                </article>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- =====================================================
+                 TAB 3: SCHOLARSHIP SUBSCRIPTIONS MANAGER
+            ====================================================== -->
+            @if (_activeTab == "subscriptions")
+            {
+                <div class="dash-panel">
+                    <div class="dash-panel-head dash-head-wrap">
+                        <div>
+                            <span class="dash-eyebrow">Automated Email Tracking</span>
+                            <h2>Scholarship Subscriptions Manager</h2>
+                            <p class="dash-panel-sub">
+                                Control 7, 3, and 1-day deadline reminders and curator announcement emails per scholarship.
+                            </p>
+                        </div>
+                        <a href="/scholarships" class="dash-btn-primary">Subscribe to More</a>
+                    </div>
+
+                    @if (_subscriptions.Count == 0)
+                    {
+                        <div class="dash-empty-box">
+                            <p>You aren't subscribed to any specific scholarship alerts yet. Open any scholarship page and click "Get Scholarship Updates".</p>
+                            <a href="/scholarships" class="dash-btn-outline">Explore Scholarships</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="manager-cards-list">
+                            @foreach (var sub in _subscriptions)
+                            {
+                                <article class="manager-card sub-card">
+                                    <div class="manager-card-main">
+                                        <div class="manager-card-top">
+                                            <div class="manager-country-line">
+                                                <CountryFlag Country="@sub.Country" CssClass="flag-sm" />
+                                                <span>@sub.Country</span>
+                                                <span>&bull;</span>
+                                                <span class="manager-uni">@sub.UniversityName</span>
+                                            </div>
+                                            <div class="manager-badges">
+                                                <span class="countdown-pill @(sub.IsExpired ? "pill-expired" : sub.DaysUntilDeadline <= 7 ? "pill-urgent" : "pill-open")">
+                                                    Deadline: @sub.Deadline.ToString("dd MMM yyyy") &bull; @FormatDaysRemaining(sub.DaysUntilDeadline, sub.IsExpired)
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <h3 class="manager-title">
+                                            <a href="/scholarships/@sub.ScholarshipId">@sub.ScholarshipTitle</a>
+                                        </h3>
+
+                                        <div class="sub-toggles-row">
+                                            <label class="switch-control">
+                                                <input type="checkbox"
+                                                       checked="@sub.NotifyDeadlineAlerts"
+                                                       disabled="@_isMutating"
+                                                       @onchange="(e) => ToggleSubscriptionSettingAsync(sub, deadlineAlerts: (bool?)e.Value ?? false, updateAlerts: sub.NotifyUpdateAlerts)" />
+                                                <span class="switch-slider" aria-hidden="true"></span>
+                                                <span class="switch-text">
+                                                    <strong>Deadline Reminders</strong>
+                                                    <small>7, 3 &amp; 1 days before closing</small>
+                                                </span>
+                                            </label>
+
+                                            <label class="switch-control">
+                                                <input type="checkbox"
+                                                       checked="@sub.NotifyUpdateAlerts"
+                                                       disabled="@_isMutating"
+                                                       @onchange="(e) => ToggleSubscriptionSettingAsync(sub, deadlineAlerts: sub.NotifyDeadlineAlerts, updateAlerts: (bool?)e.Value ?? false)" />
+                                                <span class="switch-slider" aria-hidden="true"></span>
+                                                <span class="switch-text">
+                                                    <strong>Curator Update Emails</strong>
+                                                    <small>Eligibility or deadline extensions</small>
+                                                </span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="manager-card-actions">
+                                        <a href="/scholarships/@sub.ScholarshipId" class="dash-btn-outline btn-sm">
+                                            View Award &rarr;
+                                        </a>
+                                         @if (_confirmUnsubscribeScholarshipId == sub.ScholarshipId)
+                                         {
+                                             <div class="inline-confirm-group">
+                                                 <button type="button"
+                                                         class="dash-btn-danger-solid btn-sm"
+                                                         disabled="@_isMutating"
+                                                         @onclick="() => UnsubscribeAsync(sub.ScholarshipId)">
+                                                     Confirm Unsubscribe
+                                                 </button>
+                                                 <button type="button"
+                                                         class="dash-btn-ghost btn-sm"
+                                                         disabled="@_isMutating"
+                                                         @onclick="CancelUnsubscribe">
+                                                     Cancel
+                                                 </button>
+                                             </div>
+                                         }
+                                         else
+                                         {
+                                             <button type="button"
+                                                     class="dash-btn-danger-outline btn-sm"
+                                                     disabled="@_isMutating"
+                                                     @onclick="() => RequestUnsubscribe(sub.ScholarshipId)">
+                                                 Unsubscribe
+                                             </button>
+                                         }
+                                    </div>
+                                </article>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- =====================================================
+                 TAB 4: NEW SCHOLARSHIP ALERT PREFERENCES
+            ====================================================== -->
+            @if (_activeTab == "alerts")
+            {
+                <div class="alerts-layout">
+                    <!-- Global Master Switch -->
+                    <div class="dash-panel global-alert-card">
+                        <div class="global-alert-info">
+                            <span class="dash-eyebrow">Global Delivery Control</span>
+                            <h2>New Scholarship Alert Notifications</h2>
+                            <p>
+                                When enabled, Studify logs a dashboard notification and emails <strong>@_dashboard.Profile.Email</strong> whenever a newly published scholarship matches any of your active rules below (or your profile if you have no rules).
+                            </p>
+                        </div>
+                        <div class="global-alert-action">
+                            @if (_confirmPauseGlobalAlerts)
+                            {
+                                <div class="inline-confirm-group">
+                                    <button type="button"
+                                            class="dash-btn-danger-solid btn-sm"
+                                            disabled="@_isMutating"
+                                            @onclick="ConfirmPauseGlobalAlertsAsync">
+                                        Confirm Pause Alerts
+                                    </button>
+                                    <button type="button"
+                                            class="dash-btn-ghost btn-sm"
+                                            disabled="@_isMutating"
+                                            @onclick="CancelPauseGlobalAlerts">
+                                        Keep Active
+                                    </button>
+                                </div>
+                            }
+                            else
+                            {
+                                <button type="button"
+                                        role="switch"
+                                        aria-checked="@_dashboard.Profile.ReceiveNewScholarshipAlerts"
+                                        class="master-toggle-btn @(_dashboard.Profile.ReceiveNewScholarshipAlerts ? "is-enabled" : "")"
+                                        disabled="@_isMutating"
+                                        @onclick="HandleGlobalAlertsToggleClickAsync">
+                                    <span class="master-slider" aria-hidden="true"></span>
+                                    <span class="master-label">
+                                        @(_dashboard.Profile.ReceiveNewScholarshipAlerts ? "Alerts Enabled" : "Alerts Paused")
+                                    </span>
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="alerts-columns">
+                        <!-- Add / Edit Rule Card -->
+                        <div class="dash-panel rule-form-card">
+                            <div class="dash-panel-head">
+                                <div>
+                                    <span class="dash-eyebrow">@(_editingAlertRuleId.HasValue ? "Modify Rule" : "Create Custom Rule")</span>
+                                    <h3>@(_editingAlertRuleId.HasValue ? "Edit Alert Rule" : "Add Matching Criteria")</h3>
+                                </div>
+                            </div>
+
+                            <p class="rule-hint">
+                                Leave any selector on <strong>Any</strong> to match broadly across all options for that criterion.
+                            </p>
+
+                            <div class="rule-form-stack">
+                                <div class="form-field">
+                                    <label for="alert-country">Destination Country</label>
+                                    <StudifySelect Id="alert-country"
+                                                   AriaLabel="Destination Country"
+                                                   Options="_countryOptions"
+                                                   ShowFlags="true"
+                                                   EmptyOptionText="Any Country"
+                                                   Placeholder="Any Country"
+                                                   @bind-Value="_alertForm.Country" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="alert-degree">Degree Level</label>
+                                    <StudifySelect Id="alert-degree"
+                                                   AriaLabel="Degree Level"
+                                                   Options="_degreeOptions"
+                                                   EmptyOptionText="Any Degree Level"
+                                                   Placeholder="Any Degree Level"
+                                                   @bind-Value="_alertForm.DegreeLevel" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="alert-field">Field of Study</label>
+                                    <StudifySelect Id="alert-field"
+                                                   AriaLabel="Field of Study"
+                                                   Options="_fieldOptions"
+                                                   EmptyOptionText="Any Field of Study"
+                                                   Placeholder="Any Field of Study"
+                                                   @bind-Value="_alertForm.FieldOfStudy" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="alert-type">Funding / Scholarship Type</label>
+                                    <StudifySelect Id="alert-type"
+                                                   AriaLabel="Scholarship Type"
+                                                   Options="_typeOptions"
+                                                   EmptyOptionText="Any Funding Type"
+                                                   Placeholder="Any Funding Type"
+                                                   @bind-Value="_alertForm.ScholarshipType" />
+                                </div>
+
+                                <label class="rule-active-check">
+                                    <input type="checkbox" @bind="_alertForm.IsActive" />
+                                    <span>Rule active immediately</span>
+                                </label>
+
+                                <div class="rule-form-btns">
+                                    <button type="button"
+                                            class="dash-btn-primary"
+                                            disabled="@_isMutating"
+                                            @onclick="SaveAlertRuleAsync">
+                                        @(_editingAlertRuleId.HasValue ? "Update Rule" : "Save Alert Rule")
+                                    </button>
+                                    @if (_editingAlertRuleId.HasValue)
+                                    {
+                                        <button type="button"
+                                                class="dash-btn-ghost"
+                                                disabled="@_isMutating"
+                                                @onclick="ResetAlertForm">
+                                            Cancel
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Saved Rules List -->
+                        <div class="dash-panel">
+                            <div class="dash-panel-head">
+                                <div>
+                                    <span class="dash-eyebrow">Active Filters</span>
+                                    <h3>Your Saved Alert Rules (@_alertPreferences.Count)</h3>
+                                </div>
+                            </div>
+
+                            @if (_alertPreferences.Count == 0)
+                            {
+                                <div class="dash-empty-box">
+                                    <p>No custom alert rules added yet. Add a rule on the left (e.g., Master's in Germany, Computer Science &amp; IT) to get instant alerts when matching scholarships go live.</p>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="rules-list">
+                                    @foreach (var rule in _alertPreferences)
+                                    {
+                                        <div class="rule-item @(rule.IsActive ? "" : "rule-paused")">
+                                            <div class="rule-item-top">
+                                                <span class="rule-status-badge @(rule.IsActive ? "status-active" : "status-paused")">
+                                                    @(rule.IsActive ? "Active Rule" : "Paused")
+                                                </span>
+                                                <span class="rule-created">Added @rule.SubscribedAt.ToString("dd MMM yyyy")</span>
+                                            </div>
+
+                                            <div class="rule-chips">
+                                                <span class="rule-chip">
+                                                    @if (!string.IsNullOrWhiteSpace(rule.Country))
+                                                    {
+                                                        <CountryFlag Country="@rule.Country" CssClass="flag-sm" />
+                                                        @rule.Country
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>Any Country</span>
+                                                    }
+                                                </span>
+                                                <span class="rule-chip">@(rule.DegreeLevel ?? "Any Degree")</span>
+                                                <span class="rule-chip">@(rule.FieldOfStudy ?? "Any Field")</span>
+                                                <span class="rule-chip">@(rule.ScholarshipType ?? "Any Funding")</span>
+                                            </div>
+
+                                            <div class="rule-actions">
+                                                <button type="button"
+                                                        class="dash-btn-sand btn-sm"
+                                                        disabled="@_isMutating"
+                                                        @onclick="() => BeginEditAlertRule(rule)">
+                                                    Edit
+                                                </button>
+                                                <button type="button"
+                                                        class="dash-btn-outline btn-sm"
+                                                        disabled="@_isMutating"
+                                                        @onclick="() => ToggleAlertRuleAsync(rule)">
+                                                    @(rule.IsActive ? "Pause" : "Resume")
+                                                </button>
+                                                @if (_confirmDeleteRuleId == rule.Id)
+                                                {
+                                                    <div class="inline-confirm-group">
+                                                        <button type="button"
+                                                                class="dash-btn-danger-solid btn-sm"
+                                                                disabled="@_isMutating"
+                                                                @onclick="() => DeleteAlertRuleAsync(rule.Id)">
+                                                            Confirm Delete
+                                                        </button>
+                                                        <button type="button"
+                                                                class="dash-btn-ghost btn-sm"
+                                                                disabled="@_isMutating"
+                                                                @onclick="CancelDeleteAlertRule">
+                                                            Cancel
+                                                        </button>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button"
+                                                            class="dash-btn-danger-outline btn-sm"
+                                                            disabled="@_isMutating"
+                                                            @onclick="() => RequestDeleteAlertRule(rule.Id)">
+                                                        Delete
+                                                    </button>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- =====================================================
+                 TAB 5: NOTIFICATION HISTORY
+            ====================================================== -->
+            @if (_activeTab == "notifications")
+            {
+                <div class="dash-panel">
+                    <div class="dash-panel-head dash-head-wrap">
+                        <div>
+                            <span class="dash-eyebrow">Alerts &amp; Outbox</span>
+                            <h2>Notification History</h2>
+                            <p class="dash-panel-sub">
+                                Complete record of dashboard notifications and matching emails sent to <strong>@_dashboard.Profile.Email</strong>.
+                            </p>
+                        </div>
+                        <span class="notif-total-pill">@_notifResult.TotalCount total notifications</span>
+                    </div>
+
+                    @if (_notifResult.Items.Count == 0)
+                    {
+                        <div class="dash-empty-box">
+                            <p>Your notification history is empty right now. Subscribe to scholarships or enable alert rules to begin receiving updates here and in your inbox.</p>
+                            <a href="/scholarships" class="dash-btn-outline">Browse Scholarships</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="notif-table-wrap">
+                            <table class="notif-table">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Notification &amp; Award</th>
+                                        <th>Delivery Status</th>
+                                        <th>Timestamp (UTC)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var n in _notifResult.Items)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="notif-type-tag">@FormatNotificationType(n.NotificationType)</span>
+                                            </td>
+                                            <td>
+                                                <div class="notif-subject-cell">@n.Subject</div>
+                                                @if (n.ScholarshipId.HasValue && !string.IsNullOrWhiteSpace(n.ScholarshipTitle))
+                                                {
+                                                    <a href="/scholarships/@n.ScholarshipId.Value" class="notif-award-link">
+                                                        @n.ScholarshipTitle &rarr;
+                                                    </a>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="notif-status-dot @(n.IsSent ? "status-sent" : "status-queued")">
+                                                    @(n.IsSent ? "Dashboard & Email Sent" : "Dashboard Logged (Email Pending)")
+                                                </span>
+                                            </td>
+                                            <td class="notif-date-cell">
+                                                @((n.SentAt ?? n.CreatedAt).ToString("dd MMM yyyy, HH:mm"))
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (_notifResult.TotalPages > 1)
+                        {
+                            <div class="dash-pagination">
+                                <button type="button"
+                                        class="dash-btn-outline btn-sm"
+                                        disabled="@(!_notifResult.HasPreviousPage || _isMutating)"
+                                        @onclick="() => LoadNotificationsPageAsync(_notifPage - 1)">
+                                    &larr; Previous
+                                </button>
+                                <span class="page-indicator">
+                                    Page @_notifResult.Page of @_notifResult.TotalPages
+                                </span>
+                                <button type="button"
+                                        class="dash-btn-outline btn-sm"
+                                        disabled="@(!_notifResult.HasNextPage || _isMutating)"
+                                        @onclick="() => LoadNotificationsPageAsync(_notifPage + 1)">
+                                    Next &rarr;
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+
+            <!-- =====================================================
+                 TAB 6: PROFILE & PASSWORD SETTINGS
+            ====================================================== -->
+            @if (_activeTab == "profile")
+            {
+                <div class="profile-settings-grid">
+                    <!-- Profile Update Form -->
+                    <div class="dash-panel">
+                        <div class="dash-panel-head">
+                            <div>
+                                <span class="dash-eyebrow">Student Profile</span>
+                                <h2>Personal &amp; Academic Details</h2>
+                            </div>
+                        </div>
+
+                        <EditForm Model="_profileModel" OnValidSubmit="SaveProfileAsync" class="studify-dash-form">
+                            <DataAnnotationsValidator />
+
+                            <div class="form-row-2">
+                                <div class="form-field">
+                                    <label for="prof-fullname">Full Name <span class="req">*</span></label>
+                                    <InputText id="prof-fullname" class="dash-input" @bind-Value="_profileModel.FullName" />
+                                    <ValidationMessage For="() => _profileModel.FullName" class="field-err" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="prof-email">Registered Email</label>
+                                    <input id="prof-email" type="email" class="dash-input input-readonly" value="@_dashboard.Profile.Email" readonly />
+                                </div>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="form-field">
+                                    <label for="prof-country">Home / Target Country</label>
+                                    <InputText id="prof-country"
+                                               class="dash-input"
+                                               list="studify-country-list"
+                                               placeholder="e.g. Pakistan, Germany..."
+                                               @bind-Value="_profileModel.Country" />
+                                    <datalist id="studify-country-list">
+                                        @foreach (var c in _countryOptions)
+                                        {
+                                            <option value="@c"></option>
+                                        }
+                                    </datalist>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="prof-phone">Phone Number (Optional)</label>
+                                    <InputText id="prof-phone" class="dash-input" placeholder="+92 300 0000000" @bind-Value="_profileModel.PhoneNumber" />
+                                </div>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="form-field">
+                                    <label for="prof-degree">Current Degree Level</label>
+                                    <StudifySelect Id="prof-degree"
+                                                   AriaLabel="Current Degree Level"
+                                                   Options="_degreeOptions"
+                                                   EmptyOptionText="Select degree level..."
+                                                   Placeholder="Select degree level..."
+                                                   @bind-Value="_profileModel.CurrentDegreeLevel" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="prof-field">Field of Study</label>
+                                    <StudifySelect Id="prof-field"
+                                                   AriaLabel="Field of Study"
+                                                   Options="_fieldOptions"
+                                                   EmptyOptionText="Select field of study..."
+                                                   Placeholder="Select field of study..."
+                                                   @bind-Value="_profileModel.FieldOfStudy" />
+                                </div>
+                            </div>
+
+                            <label class="profile-optin-box">
+                                <InputCheckbox @bind-Value="_profileModel.ReceiveNewScholarshipAlerts" />
+                                <span>Receive email alerts when new scholarships match my rules or academic profile.</span>
+                            </label>
+
+                            <div class="form-actions-end">
+                                <button type="submit" class="dash-btn-primary" disabled="@_isSavingProfile">
+                                    @(_isSavingProfile ? "Saving Profile..." : "Save Profile Changes")
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+
+                    <!-- Password Change / Security Panel -->
+                    <div class="dash-panel">
+                        <div class="dash-panel-head">
+                            <div>
+                                <span class="dash-eyebrow">Account Security</span>
+                                <h2>Password &amp; Sign-In Method</h2>
+                            </div>
+                        </div>
+
+                        @if (string.Equals(_dashboard.Profile.AuthProvider, AppConstants.AuthProviders.Google, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <div class="dash-empty-box">
+                                <p>
+                                    Your account (<strong>@_dashboard.Profile.Email</strong>) signs in securely using <strong>Google Sign-In</strong> via Firebase Authentication.
+                                    Password and 2-step verification settings are managed directly in your Google Account.
+                                </p>
+                            </div>
+                        }
+                        else
+                        {
+                            @if (!string.IsNullOrWhiteSpace(_passwordFeedback))
+                            {
+                                <div class="inline-alert @(_passwordFeedbackError ? "inline-error" : "inline-success")">
+                                    @_passwordFeedback
+                                </div>
+                            }
+
+                            <EditForm Model="_passwordModel" OnValidSubmit="ChangePasswordAsync" class="studify-dash-form">
+                                <DataAnnotationsValidator />
+
+                                <div class="form-field">
+                                    <label for="pw-current">Current Password <span class="req">*</span></label>
+                                    <div class="pw-input-wrap">
+                                        <InputText id="pw-current"
+                                                   type="@(_showPasswords ? "text" : "password")"
+                                                   class="dash-input"
+                                                   @bind-Value="_passwordModel.CurrentPassword" />
+                                        <button type="button"
+                                                class="pw-toggle"
+                                                @onclick="() => _showPasswords = !_showPasswords">
+                                            @(_showPasswords ? "Hide" : "Show")
+                                        </button>
+                                    </div>
+                                    <ValidationMessage For="() => _passwordModel.CurrentPassword" class="field-err" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="pw-new">New Password <span class="req">*</span></label>
+                                    <InputText id="pw-new"
+                                               type="@(_showPasswords ? "text" : "password")"
+                                               class="dash-input"
+                                               placeholder="Minimum 6 characters"
+                                               @bind-Value="_passwordModel.NewPassword" />
+                                    <ValidationMessage For="() => _passwordModel.NewPassword" class="field-err" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="pw-confirm">Confirm New Password <span class="req">*</span></label>
+                                    <InputText id="pw-confirm"
+                                               type="@(_showPasswords ? "text" : "password")"
+                                               class="dash-input"
+                                               @bind-Value="_passwordModel.ConfirmNewPassword" />
+                                    <ValidationMessage For="() => _passwordModel.ConfirmNewPassword" class="field-err" />
+                                </div>
+
+                                <div class="form-actions-end" style="justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+                                    <button type="button"
+                                            class="dash-btn-outline"
+                                            disabled="@_isChangingPassword"
+                                            @onclick="SendPasswordResetEmailAsync">
+                                        Send Reset Email Instead
+                                    </button>
+                                    <button type="submit" class="dash-btn-primary" disabled="@_isChangingPassword">
+                                        @(_isChangingPassword ? "Updating Password..." : "Update Password")
+                                    </button>
+                                </div>
+                            </EditForm>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? RequestedTab { get; set; }
+
+    private int _userId;
+    private bool _isAdminUser;
+    private bool _isLoading = true;
+    private bool _isMutating;
+    private bool _isSavingProfile;
+    private bool _isChangingPassword;
+    private bool _showPasswords;
+
+    private string _activeTab = "overview";
+    private string? _errorMessage;
+    private string? _bannerMessage;
+    private bool _bannerIsError;
+    private string? _passwordFeedback;
+    private bool _passwordFeedbackError;
+
+    private StudentDashboardDto? _dashboard;
+    private List<BookmarkDto> _bookmarks = [];
+    private List<SubscriptionDto> _subscriptions = [];
+    private List<AlertPreferenceDto> _alertPreferences = [];
+    private PagedResult<NotificationDto> _notifResult = new();
+    private int _notifPage = 1;
+
+    private string _bookmarkSearch = string.Empty;
+    private int? _editingBookmarkScholarshipId;
+    private string? _editingBookmarkNotes;
+
+    private int? _confirmUnbookmarkRecommendedId;
+    private string? _confirmUnbookmarkRecommendedTitle;
+    private int? _confirmRemoveBookmarkId;
+    private int? _confirmUnsubscribeScholarshipId;
+    private int? _confirmDeleteRuleId;
+    private bool _confirmPauseGlobalAlerts;
+
+    private int? _editingAlertRuleId;
+    private AlertPreferenceRequest _alertForm = new() { IsActive = true };
+
+    private UpdateProfileRequest _profileModel = new();
+    private ChangePasswordRequest _passwordModel = new();
+
+    private IReadOnlyList<string> _countryOptions = AppConstants.Countries.Popular;
+    private IReadOnlyList<string> _degreeOptions = AppConstants.DegreeLevels.All;
+    private IReadOnlyList<string> _fieldOptions = AppConstants.FieldsOfStudy.All;
+    private IReadOnlyList<string> _typeOptions = AppConstants.ScholarshipTypes.All;
+
+    private List<BookmarkDto> FilteredBookmarks =>
+        string.IsNullOrWhiteSpace(_bookmarkSearch)
+            ? _bookmarks
+            : _bookmarks.Where(b =>
+                b.ScholarshipTitle.Contains(_bookmarkSearch, StringComparison.OrdinalIgnoreCase) ||
+                b.UniversityName.Contains(_bookmarkSearch, StringComparison.OrdinalIgnoreCase) ||
+                b.Country.Contains(_bookmarkSearch, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        var uid = user.GetUserIdOrNull();
+        if (uid is null)
+        {
+            Navigation.NavigateTo("/login?returnUrl=/student-dashboard", forceLoad: true);
+            return;
+        }
+
+        _userId = uid.Value;
+        _isAdminUser = user.IsAdmin();
+
+        if (!string.IsNullOrWhiteSpace(RequestedTab))
+        {
+            _activeTab = NormalizeTab(RequestedTab);
+        }
+
+        await LoadAllDataSequentiallyAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrWhiteSpace(RequestedTab))
+        {
+            _activeTab = NormalizeTab(RequestedTab);
+        }
+    }
+
+    private static string NormalizeTab(string tab) => tab.Trim().ToLowerInvariant() switch
+    {
+        "bookmarks" => "bookmarks",
+        "subscriptions" => "subscriptions",
+        "alerts" => "alerts",
+        "notifications" => "notifications",
+        "profile" => "profile",
+        _ => "overview"
+    };
+
+    private void SwitchTab(string tab)
+    {
+        _activeTab = NormalizeTab(tab);
+        ClearPendingConfirmations();
+        ClearBanner();
+    }
+
+    private void ClearPendingConfirmations()
+    {
+        _confirmUnbookmarkRecommendedId = null;
+        _confirmUnbookmarkRecommendedTitle = null;
+        _confirmRemoveBookmarkId = null;
+        _confirmUnsubscribeScholarshipId = null;
+        _confirmDeleteRuleId = null;
+        _confirmPauseGlobalAlerts = false;
+    }
+
+    private async Task LoadAllDataSequentiallyAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            // Sequential awaits only — scoped EF Core services share one DbContext per SignalR circuit.
+            _dashboard = await DashboardService.GetStudentDashboardAsync(_userId);
+            _bookmarks = await BookmarkService.GetBookmarksAsync(_userId);
+            _subscriptions = await SubscriptionService.GetSubscriptionsAsync(_userId);
+            _alertPreferences = await AlertPreferenceService.GetAsync(_userId);
+            _notifResult = await NotificationService.GetUserNotificationsAsync(_userId, _notifPage, 10);
+
+            var filterOpts = await ScholarshipService.GetFilterOptionsAsync();
+            _countryOptions = filterOpts.Countries.Count > 0 ? filterOpts.Countries : AppConstants.Countries.Popular;
+            _degreeOptions = filterOpts.DegreeLevels.Count > 0 ? filterOpts.DegreeLevels : AppConstants.DegreeLevels.All;
+            _fieldOptions = filterOpts.FieldsOfStudy.Count > 0 ? filterOpts.FieldsOfStudy : AppConstants.FieldsOfStudy.All;
+            _typeOptions = filterOpts.ScholarshipTypes.Count > 0 ? filterOpts.ScholarshipTypes : AppConstants.ScholarshipTypes.All;
+
+            SyncProfileFormFromDashboard();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task RefreshDashboardAndCollectionsAsync()
+    {
+        ClearPendingConfirmations();
+        _dashboard = await DashboardService.GetStudentDashboardAsync(_userId);
+        _bookmarks = await BookmarkService.GetBookmarksAsync(_userId);
+        _subscriptions = await SubscriptionService.GetSubscriptionsAsync(_userId);
+        _alertPreferences = await AlertPreferenceService.GetAsync(_userId);
+        _notifResult = await NotificationService.GetUserNotificationsAsync(_userId, _notifPage, 10);
+        SyncProfileFormFromDashboard();
+    }
+
+    private void SyncProfileFormFromDashboard()
+    {
+        if (_dashboard is null) return;
+        _profileModel = new UpdateProfileRequest
+        {
+            FullName = _dashboard.Profile.FullName,
+            PhoneNumber = _dashboard.Profile.PhoneNumber,
+            Country = _dashboard.Profile.Country,
+            CurrentDegreeLevel = _dashboard.Profile.CurrentDegreeLevel,
+            FieldOfStudy = _dashboard.Profile.FieldOfStudy,
+            ReceiveNewScholarshipAlerts = _dashboard.Profile.ReceiveNewScholarshipAlerts
+        };
+    }
+
+    private void OpenScholarship(int scholarshipId) =>
+        Navigation.NavigateTo($"/scholarships/{scholarshipId}");
+
+    private async Task ToggleRecommendedBookmarkAsync(int scholarshipId)
+    {
+        if (_isMutating) return;
+
+        var existing = _bookmarks.FirstOrDefault(b => b.ScholarshipId == scholarshipId);
+        var bookmarkedRec = existing is null
+            ? _dashboard?.RecommendedScholarships.FirstOrDefault(s => s.Id == scholarshipId && s.IsBookmarked)
+            : null;
+
+        if (existing is not null || bookmarkedRec is not null)
+        {
+            ClearPendingConfirmations();
+            _confirmUnbookmarkRecommendedId = scholarshipId;
+            _confirmUnbookmarkRecommendedTitle = existing?.ScholarshipTitle ?? bookmarkedRec?.Title;
+            return;
+        }
+
+        _isMutating = true;
+        try
+        {
+            var isNowBookmarked = await BookmarkService.ToggleAsync(_userId, scholarshipId);
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess(isNowBookmarked
+                ? "Scholarship saved to your bookmarks."
+                : "Scholarship removed from your bookmarks.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ConfirmUnbookmarkRecommendedAsync()
+    {
+        if (_isMutating || !_confirmUnbookmarkRecommendedId.HasValue) return;
+        var scholarshipId = _confirmUnbookmarkRecommendedId.Value;
+        _isMutating = true;
+        try
+        {
+            await BookmarkService.RemoveAsync(_userId, scholarshipId);
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess("Scholarship removed from your bookmarks.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void CancelUnbookmarkRecommended()
+    {
+        _confirmUnbookmarkRecommendedId = null;
+        _confirmUnbookmarkRecommendedTitle = null;
+    }
+
+    private void StartEditingNotes(BookmarkDto bookmark)
+    {
+        _editingBookmarkScholarshipId = bookmark.ScholarshipId;
+        _editingBookmarkNotes = bookmark.Notes;
+    }
+
+    private void CancelEditingNotes()
+    {
+        _editingBookmarkScholarshipId = null;
+        _editingBookmarkNotes = null;
+    }
+
+    private async Task SaveBookmarkNotesAsync(int scholarshipId)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await BookmarkService.UpdateNotesAsync(_userId, scholarshipId, _editingBookmarkNotes?.Trim());
+            _editingBookmarkScholarshipId = null;
+            _editingBookmarkNotes = null;
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess("Bookmark note updated.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void RequestRemoveBookmark(int scholarshipId)
+    {
+        ClearPendingConfirmations();
+        _confirmRemoveBookmarkId = scholarshipId;
+    }
+
+    private void CancelRemoveBookmark() => _confirmRemoveBookmarkId = null;
+
+    private async Task RemoveBookmarkAsync(int scholarshipId)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await BookmarkService.RemoveAsync(_userId, scholarshipId);
+            if (_editingBookmarkScholarshipId == scholarshipId)
+            {
+                CancelEditingNotes();
+            }
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess("Scholarship removed from your saved list.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ToggleSubscriptionSettingAsync(SubscriptionDto sub, bool deadlineAlerts, bool updateAlerts)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await SubscriptionService.UpdateAsync(_userId, sub.ScholarshipId, new UpdateSubscriptionRequest
+            {
+                NotifyDeadlineAlerts = deadlineAlerts,
+                NotifyUpdateAlerts = updateAlerts
+            });
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess($"Updated alert settings for {sub.ScholarshipTitle}.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void RequestUnsubscribe(int scholarshipId)
+    {
+        ClearPendingConfirmations();
+        _confirmUnsubscribeScholarshipId = scholarshipId;
+    }
+
+    private void CancelUnsubscribe() => _confirmUnsubscribeScholarshipId = null;
+
+    private async Task UnsubscribeAsync(int scholarshipId)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await SubscriptionService.UnsubscribeAsync(_userId, scholarshipId);
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess("Unsubscribed from scholarship email updates.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandleGlobalAlertsToggleClickAsync()
+    {
+        if (_isMutating || _dashboard is null) return;
+
+        if (_dashboard.Profile.ReceiveNewScholarshipAlerts)
+        {
+            ClearPendingConfirmations();
+            _confirmPauseGlobalAlerts = true;
+            return;
+        }
+
+        await SetGlobalAlertsEnabledAsync(true);
+    }
+
+    private async Task ConfirmPauseGlobalAlertsAsync() =>
+        await SetGlobalAlertsEnabledAsync(false);
+
+    private void CancelPauseGlobalAlerts() => _confirmPauseGlobalAlerts = false;
+
+    private async Task SetGlobalAlertsEnabledAsync(bool enabled)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await UserService.SetNewScholarshipAlertsAsync(_userId, enabled);
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess(enabled
+                ? "New scholarship alert notifications enabled."
+                : "New scholarship alert notifications paused.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void BeginEditAlertRule(AlertPreferenceDto rule)
+    {
+        _editingAlertRuleId = rule.Id;
+        _alertForm = new AlertPreferenceRequest
+        {
+            Country = rule.Country,
+            DegreeLevel = rule.DegreeLevel,
+            FieldOfStudy = rule.FieldOfStudy,
+            ScholarshipType = rule.ScholarshipType,
+            IsActive = rule.IsActive
+        };
+    }
+
+    private void ResetAlertForm()
+    {
+        _editingAlertRuleId = null;
+        _alertForm = new AlertPreferenceRequest { IsActive = true };
+    }
+
+    private async Task SaveAlertRuleAsync()
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            if (_editingAlertRuleId.HasValue)
+            {
+                await AlertPreferenceService.UpdateAsync(_userId, _editingAlertRuleId.Value, _alertForm);
+                ShowSuccess("Alert preference rule updated.");
+            }
+            else
+            {
+                await AlertPreferenceService.CreateAsync(_userId, _alertForm);
+                ShowSuccess("New scholarship alert rule created.");
+            }
+
+            ResetAlertForm();
+            await RefreshDashboardAndCollectionsAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ToggleAlertRuleAsync(AlertPreferenceDto rule)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await AlertPreferenceService.UpdateAsync(_userId, rule.Id, new AlertPreferenceRequest
+            {
+                Country = rule.Country,
+                DegreeLevel = rule.DegreeLevel,
+                FieldOfStudy = rule.FieldOfStudy,
+                ScholarshipType = rule.ScholarshipType,
+                IsActive = !rule.IsActive
+            });
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess(rule.IsActive ? "Alert rule paused." : "Alert rule resumed.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void RequestDeleteAlertRule(int ruleId)
+    {
+        ClearPendingConfirmations();
+        _confirmDeleteRuleId = ruleId;
+    }
+
+    private void CancelDeleteAlertRule() => _confirmDeleteRuleId = null;
+
+    private async Task DeleteAlertRuleAsync(int ruleId)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await AlertPreferenceService.DeleteAsync(_userId, ruleId);
+            if (_editingAlertRuleId == ruleId)
+            {
+                ResetAlertForm();
+            }
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess("Alert rule deleted.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task LoadNotificationsPageAsync(int page)
+    {
+        if (_isMutating || page < 1) return;
+        _isMutating = true;
+        try
+        {
+            _notifPage = page;
+            _notifResult = await NotificationService.GetUserNotificationsAsync(_userId, _notifPage, 10);
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task SaveProfileAsync()
+    {
+        if (_isSavingProfile) return;
+        _isSavingProfile = true;
+        try
+        {
+            await UserService.UpdateProfileAsync(_userId, _profileModel);
+            await RefreshDashboardAndCollectionsAsync();
+            ShowSuccess("Your student profile has been updated.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isSavingProfile = false;
+        }
+    }
+
+    private FirebaseClientConfigDto GetFirebaseClientConfig() => new()
+    {
+        ApiKey = FirebaseOptions.Value.ApiKey,
+        AuthDomain = FirebaseOptions.Value.AuthDomain,
+        ProjectId = FirebaseOptions.Value.ProjectId,
+        AppId = FirebaseOptions.Value.AppId
+    };
+
+    private async Task ChangePasswordAsync()
+    {
+        if (_isChangingPassword) return;
+        _isChangingPassword = true;
+        _passwordFeedback = null;
+        try
+        {
+            var res = await JS.InvokeAsync<AuthApiCallResult>(
+                "studifyFirebase.changePassword",
+                GetFirebaseClientConfig(),
+                _passwordModel.CurrentPassword,
+                _passwordModel.NewPassword);
+
+            if (!res.Ok)
+            {
+                _passwordFeedbackError = true;
+                _passwordFeedback = res.Message ?? "Unable to update password.";
+                return;
+            }
+
+            _passwordModel = new ChangePasswordRequest();
+            _passwordFeedbackError = false;
+            _passwordFeedback = res.Message ?? "Password updated successfully.";
+            ShowSuccess("Your Firebase account password has been changed.");
+        }
+        catch (Exception ex)
+        {
+            _passwordFeedbackError = true;
+            _passwordFeedback = ex.Message;
+        }
+        finally
+        {
+            _isChangingPassword = false;
+        }
+    }
+
+    private async Task SendPasswordResetEmailAsync()
+    {
+        if (_isChangingPassword || _dashboard is null) return;
+        _isChangingPassword = true;
+        _passwordFeedback = null;
+        try
+        {
+            var res = await JS.InvokeAsync<AuthApiCallResult>(
+                "studifyFirebase.sendPasswordReset",
+                GetFirebaseClientConfig(),
+                _dashboard.Profile.Email);
+
+            _passwordFeedbackError = !res.Ok;
+            _passwordFeedback = res.Message ?? "Password reset link sent to your email.";
+        }
+        catch (Exception ex)
+        {
+            _passwordFeedbackError = true;
+            _passwordFeedback = ex.Message;
+        }
+        finally
+        {
+            _isChangingPassword = false;
+        }
+    }
+
+    private void ShowSuccess(string message)
+    {
+        _bannerIsError = false;
+        _bannerMessage = message;
+    }
+
+    private void ShowError(string message)
+    {
+        _bannerIsError = true;
+        _bannerMessage = message;
+    }
+
+    private void ClearBanner() => _bannerMessage = null;
+
+    private static string GetFirstName(string fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName)) return "Scholar";
+        var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2) return $"{parts[0]} {parts[1]}";
+        return parts.Length > 0 ? parts[0] : fullName;
+    }
+
+    private static string FormatDaysRemaining(int days, bool isExpired)
+    {
+        if (isExpired || days < 0) return "Closed";
+        if (days == 0) return "Closes today";
+        if (days == 1) return "1 day left";
+        return $"{days} days left";
+    }
+
+    private static string FormatNotificationType(string type) => type switch
+    {
+        AppConstants.NotificationTypes.Deadline => "Deadline Alert",
+        AppConstants.NotificationTypes.NewScholarship => "New Award Match",
+        AppConstants.NotificationTypes.Update => "Award Update",
+        AppConstants.NotificationTypes.Subscription => "Subscription",
+        AppConstants.NotificationTypes.Welcome => "Welcome",
+        _ => type
+    };
+
+    private static string BuildRecommendationContext(UserDto profile)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(profile.CurrentDegreeLevel)) parts.Add(profile.CurrentDegreeLevel);
+        if (!string.IsNullOrWhiteSpace(profile.FieldOfStudy)) parts.Add(profile.FieldOfStudy);
+        if (!string.IsNullOrWhiteSpace(profile.Country)) parts.Add(profile.Country);
+        return parts.Count > 0 ? string.Join(" • ", parts) : "popular active opportunities";
+    }
+}

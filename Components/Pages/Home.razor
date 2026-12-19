@@ -1,0 +1,564 @@
+@page "/"
+@rendermode InteractiveServer
+@inject IScholarshipService ScholarshipService
+@inject IBookmarkService BookmarkService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Studify &mdash; Discover Your Dream Scholarship Abroad</PageTitle>
+
+<!-- ======================== HERO SECTION ======================== -->
+<section class="studify-hero" aria-labelledby="hero-heading">
+    <div class="hero-bg-layer" aria-hidden="true">
+        <div class="hero-backdrop"></div>
+        <div class="hero-left-fade"></div>
+    </div>
+
+    <div class="studify-container hero-content-wrap">
+        <div class="hero-copy-col">
+            <div class="hero-eyebrow">
+                <span class="hero-eyebrow-line" aria-hidden="true"></span>
+                <span>YOUR GLOBAL EDUCATION PARTNER</span>
+            </div>
+
+            <h1 id="hero-heading" class="hero-headline">
+                Discover Your<br />
+                Dream <span class="hero-headline-accent">Scholarship</span><br />
+                Abroad
+            </h1>
+
+            <p class="hero-subtitle">
+                Explore thousands of fully funded and partial scholarships<br class="d-none d-md-inline" />
+                at top universities around the world.
+            </p>
+
+            <div class="hero-search-wrap">
+                <HeroSearchBar Countries="_countries"
+                               DegreeLevels="_degreeLevels"
+                               @bind-SelectedCountry="_selectedCountry"
+                               @bind-SelectedDegreeLevel="_selectedDegreeLevel"
+                               OnSearch="HandleHeroSearch" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom 4-Pillar Trust Bar (inside Hero above the wave, matching design) -->
+    <div class="hero-trust-band">
+        <div class="studify-container">
+            <div class="hero-trust-grid">
+                <!-- 1. Global Opportunities -->
+                <div class="trust-item">
+                    <div class="trust-icon" aria-hidden="true">
+                        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#133428" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="18" cy="18" r="14"></circle>
+                            <ellipse cx="18" cy="18" rx="6.5" ry="14"></ellipse>
+                            <ellipse cx="18" cy="18" rx="11.5" ry="14"></ellipse>
+                            <line x1="4.5" y1="13.5" x2="31.5" y2="13.5"></line>
+                            <line x1="4.5" y1="22.5" x2="31.5" y2="22.5"></line>
+                            <line x1="18" y1="4" x2="18" y2="32"></line>
+                        </svg>
+                    </div>
+                    <div class="trust-text">
+                        <strong class="trust-title trust-title-navy">Global Opportunities</strong>
+                        <span class="trust-sub">Study in 50+ countries</span>
+                    </div>
+                </div>
+
+                <!-- 2. Trusted Platform -->
+                <div class="trust-item">
+                    <div class="trust-icon" aria-hidden="true">
+                        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#133428" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 31.5C18 31.5 29 26.2 29 17.2V8.2L18 4.2L7 8.2V17.2C7 26.2 18 31.5 18 31.5Z"></path>
+                            <polyline points="13.2 17.8 16.6 21.2 23.2 14.5"></polyline>
+                        </svg>
+                    </div>
+                    <div class="trust-text">
+                        <strong class="trust-title">Trusted Platform</strong>
+                        <span class="trust-sub">100% Verified Scholarships</span>
+                    </div>
+                </div>
+
+                <!-- 3. Expert Support -->
+                <div class="trust-item">
+                    <div class="trust-icon" aria-hidden="true">
+                        <svg width="38" height="36" viewBox="0 0 38 36" fill="#133428">
+                            <circle cx="19" cy="12" r="4.3"></circle>
+                            <path d="M11.5 26.5C11.5 22.4 14.8 19.5 19 19.5C23.2 19.5 26.5 22.4 26.5 26.5V28H11.5V26.5Z"></path>
+                            <circle cx="9.2" cy="14.5" r="3.3"></circle>
+                            <path d="M3.5 26.8C3.5 23.6 5.9 21.3 9.2 21.3C10.5 21.3 11.7 21.7 12.6 22.3C11.1 23.6 10.2 25.4 10.1 27.5H3.5V26.8Z"></path>
+                            <circle cx="28.8" cy="14.5" r="3.3"></circle>
+                            <path d="M34.5 26.8C34.5 23.6 32.1 21.3 28.8 21.3C27.5 21.3 26.3 21.7 25.4 22.3C26.9 23.6 27.8 25.4 27.9 27.5H34.5V26.8Z"></path>
+                        </svg>
+                    </div>
+                    <div class="trust-text">
+                        <strong class="trust-title">Expert Support</strong>
+                        <span class="trust-sub">Guidance at Every Step</span>
+                    </div>
+                </div>
+
+                <!-- 4. A Brighter Future (Amber Gold Trophy) -->
+                <div class="trust-item">
+                    <div class="trust-icon" aria-hidden="true">
+                        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                            <path d="M11 6.5H25V15.5C25 19.37 21.87 22.5 18 22.5C14.13 22.5 11 19.37 11 15.5V6.5Z" fill="#DF8618"></path>
+                            <path d="M11 9.5H7.2C6.54 9.5 6 10.04 6 10.7V12.8C6 15.45 8.15 17.6 10.8 17.6H11.3" stroke="#DF8618" stroke-width="2.2" stroke-linecap="round"></path>
+                            <path d="M25 9.5H28.8C29.46 9.5 30 10.04 30 10.7V12.8C30 15.45 27.85 17.6 25.2 17.6H24.7" stroke="#DF8618" stroke-width="2.2" stroke-linecap="round"></path>
+                            <rect x="16.3" y="22" width="3.4" height="5.8" fill="#DF8618"></rect>
+                            <path d="M12.2 29.5C12.2 28.12 13.32 27 14.7 27H21.3C22.68 27 23.8 28.12 23.8 29.5V30.5H12.2V29.5Z" fill="#DF8618"></path>
+                        </svg>
+                    </div>
+                    <div class="trust-text">
+                        <strong class="trust-title">A Brighter Future</strong>
+                        <span class="trust-sub">Your Goals, Our Mission</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signature Dual-Tone Asymmetrical Wave (Amber Gold + Deep Forest Green) -->
+    <div class="hero-wave-wrap" aria-hidden="true">
+        <svg class="hero-wave-svg" viewBox="0 0 1440 96" preserveAspectRatio="none">
+            <!-- Left Amber Gold Swoosh -->
+            <path d="M0,6 C135,48 295,78 485,92 L0,96 Z" fill="#DF8618"></path>
+            <!-- Right Amber Gold Accent Ribbon -->
+            <path d="M1140,90 C1235,54 1335,14 1440,10 L1440,17 C1338,21 1242,59 1152,92 Z" fill="#DF8618"></path>
+            <!-- Continuous Deep Forest Green Base Wave -->
+            <path d="M0,30 C115,64 235,84 365,91 C630,95 920,95 1110,91 C1225,68 1330,27 1440,23 L1440,96 L0,96 Z" fill="#133428"></path>
+        </svg>
+    </div>
+</section>
+
+<!-- ======================== STUDY DESTINATIONS & FIELDS ======================== -->
+<section id="destinations" class="destinations-section">
+    <div class="studify-container">
+        <div class="section-header-row">
+            <div>
+                <span class="section-eyebrow">Explore By Destination</span>
+                <h2 class="section-heading">Top Countries for <span class="section-heading-accent">International</span> Scholars</h2>
+                <p class="section-lead">Select a destination country or academic field to filter available government and university awards.</p>
+            </div>
+            <a href="/scholarships" class="btn-studify-outline">
+                <span>Browse All Countries</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </a>
+        </div>
+
+        @if (_isLoading)
+        {
+            <div class="destinations-grid">
+                @for (var i = 0; i < 4; i++)
+                {
+                    <div class="destination-card">
+                        <div class="destination-body">
+                            <h3 class="destination-name">Loading...</h3>
+                            <p class="destination-programs">Fetching active programs</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else if (_showcase.TopCountries.Count == 0)
+        {
+            <div class="empty-featured-box">
+                <p class="mb-2">Study destinations will appear here automatically as scholarships are published.</p>
+            </div>
+        }
+        else
+        {
+            <div class="destinations-grid">
+                @foreach (var dest in _showcase.TopCountries)
+                {
+                    <a href="@GetCountryQueryUrl(dest.Country)" class="destination-card">
+                        <CountryFlag Country="@dest.Country" />
+                        <div class="destination-body">
+                            <h3 class="destination-name">@dest.Country</h3>
+                            <p class="destination-programs">@dest.FlagshipSummary</p>
+                        </div>
+                        <span class="destination-arrow" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </span>
+                    </a>
+                }
+            </div>
+        }
+
+        <!-- Quick Field of Study Filter Strip -->
+        <div class="fields-strip">
+            <span class="fields-strip-label">Popular Fields of Study:</span>
+            <div class="fields-chip-list">
+                @foreach (var field in _popularFields)
+                {
+                    <a href="@GetFieldQueryUrl(field)" class="field-chip">@field</a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ======================== FEATURED SCHOLARSHIPS ======================== -->
+<section id="featured-scholarships" class="featured-section">
+    <div class="studify-container">
+        <div class="section-header-row">
+            <div>
+                <span class="section-eyebrow">Verified Opportunities</span>
+                <h2 class="section-heading">Featured <span class="section-heading-accent">Scholarships</span> Open Now</h2>
+                <p class="section-lead">Direct university and government awards curated with full eligibility, coverage, and official links.</p>
+            </div>
+
+            <!-- Degree Filter Tabs -->
+            <div class="degree-tabs" role="tablist" aria-label="Filter featured scholarships by degree level">
+                @foreach (var tab in _degreeTabs)
+                {
+                    <button type="button"
+                            role="tab"
+                            aria-selected="@(_activeDegreeTab == tab.Value)"
+                            class="degree-tab @(_activeDegreeTab == tab.Value ? "active" : "")"
+                            @onclick="() => SelectDegreeTab(tab.Value)">
+                        @tab.Label
+                    </button>
+                }
+            </div>
+        </div>
+
+        @if (_isLoading)
+        {
+            <div class="scholarship-cards-grid">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="scholarship-skeleton">
+                        <div class="sk-pill"></div>
+                        <div class="sk-line sk-short"></div>
+                        <div class="sk-line sk-title"></div>
+                        <div class="sk-line"></div>
+                        <div class="sk-line sk-med"></div>
+                    </div>
+                }
+            </div>
+        }
+        else if (FilteredFeaturedScholarships.Count == 0)
+        {
+            <div class="empty-featured-box">
+                <p class="mb-3">No featured scholarships matched the selected degree filter right now.</p>
+                <button type="button" class="btn-studify-outline" @onclick='() => SelectDegreeTab("")'>Show All Featured Scholarships</button>
+            </div>
+        }
+        else
+        {
+            <div class="scholarship-cards-grid">
+                @foreach (var item in FilteredFeaturedScholarships)
+                {
+                    <ScholarshipCard Scholarship="item"
+                                     OnSelect="NavigateToScholarshipDetails"
+                                     OnBookmarkToggle="HandleToggleBookmark" />
+                }
+            </div>
+        }
+
+        <div class="text-center mt-5">
+            <a href="/scholarships" class="btn-studify-primary">
+                <span>View All Available Scholarships</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ======================== UNIVERSITIES & CLOSING SOON LEDGER ======================== -->
+<section id="universities" class="universities-ledger-section">
+    <div class="studify-container">
+        <div class="ledger-split-grid">
+            <!-- Left Column: Renowned Host Universities -->
+            <div class="universities-panel">
+                <span class="section-eyebrow">Host Institutions</span>
+                <h2 class="section-heading">World-Class <span class="section-heading-accent">Universities</span> &amp; Consortia</h2>
+                <p class="section-lead mb-4">
+                    Explore scholarships hosted at leading research institutions, national ministries, and global academic consortia.
+                </p>
+
+                @if (_showcase.TopUniversities.Count == 0)
+                {
+                    <div class="empty-featured-box">
+                        <p class="mb-0">Host universities and research consortia will appear automatically once scholarships are published.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="university-list">
+                        @foreach (var uni in _showcase.TopUniversities)
+                        {
+                            <a href="@GetUniversityQueryUrl(uni.Country, uni.UniversityName)" class="university-row">
+                                <CountryFlag Country="@uni.Country" />
+                                <div class="uni-details">
+                                    <h3 class="uni-name">@uni.UniversityName</h3>
+                                    <span class="uni-meta">@uni.Country &bull; @uni.DegreeLevelsSummary</span>
+                                </div>
+                                <span class="uni-funding-tag">@uni.HighlightBadge</span>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Right Column: Upcoming Deadlines Calendar -->
+            <div id="closing-soon" class="deadlines-panel">
+                <div class="deadlines-card">
+                    <div class="deadlines-card-header">
+                        <div>
+                            <span class="deadlines-kicker">Admissions Calendar</span>
+                            <h3 class="deadlines-heading">Upcoming Deadlines</h3>
+                        </div>
+                        <a href="/scholarships?sortBy=deadline&amp;sortOrder=asc" class="deadlines-all-link">See all</a>
+                    </div>
+
+                    @if (_closingSoonScholarships.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">Check the scholarships directory for full upcoming intake schedules.</p>
+                    }
+                    else
+                    {
+                        <div class="deadline-entries">
+                            @foreach (var s in _closingSoonScholarships.Take(5))
+                            {
+                                <a href="/scholarships/@s.Id" class="deadline-entry">
+                                    <div class="deadline-cal-box">
+                                        <span class="cal-month">@s.Deadline.ToString("MMM")</span>
+                                        <span class="cal-day">@s.Deadline.ToString("dd")</span>
+                                    </div>
+                                    <div class="deadline-entry-info">
+                                        <h4 class="deadline-entry-title">@s.Title</h4>
+                                        <span class="deadline-entry-sub">@s.Country &bull; @s.DegreeLevel &bull; @s.ScholarshipType</span>
+                                    </div>
+                                    <span class="days-left-pill">@($"{s.DaysUntilDeadline}d left")</span>
+                                </a>
+                            }
+                        </div>
+                    }
+
+                    <div class="deadlines-card-footer">
+                        <span>Subscribe on any scholarship page to receive email reminders 7, 3, and 1 day before closing.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ======================== HOW STUDIFY WORKS & EMAIL ALERT BANNER ======================== -->
+<section id="how-it-works" class="workflow-alerts-section">
+    <div class="studify-container">
+        <div class="text-center mx-auto mb-5" style="max-width: 650px;">
+            <span class="section-eyebrow">Simple &amp; Transparent</span>
+            <h2 class="section-heading">From Search to <span class="section-heading-accent">Official</span> Application</h2>
+            <p class="section-lead">No middlemen or paid agencies &mdash; every listing takes you straight to the official university or government portal.</p>
+        </div>
+
+        <div class="steps-grid">
+            <div class="step-card">
+                <span class="step-number">01</span>
+                <h3 class="step-title">Filter Precisely</h3>
+                <p class="step-desc">
+                    Narrow down scholarships by destination country, degree level, field of study, funding coverage, and IELTS/TOEFL requirements.
+                </p>
+            </div>
+
+            <div class="step-card">
+                <span class="step-number">02</span>
+                <h3 class="step-title">Verify Eligibility &amp; Documents</h3>
+                <p class="step-desc">
+                    Review eligible degree programs, stipend coverage, required transcripts or references, and open the verified official application link.
+                </p>
+            </div>
+
+            <div class="step-card">
+                <span class="step-number">03</span>
+                <h3 class="step-title">Bookmark &amp; Get Email Alerts</h3>
+                <p class="step-desc">
+                    Save scholarships with personal notes and click <em>Get Scholarship Updates</em> for automatic deadline reminders and announcements.
+                </p>
+            </div>
+        </div>
+
+        <!-- Personalized Email Alerts Callout Banner (uses studify-icon.png on warm ivory emblem) -->
+        <div id="scholarship-alerts" class="alerts-banner">
+            <div class="alerts-banner-brand">
+                <div class="alerts-emblem-circle">
+                    <img src="/images/brand/studify-icon.png" alt="Studify Emblem" class="alerts-emblem-img" />
+                </div>
+            </div>
+
+            <div class="alerts-banner-copy">
+                <span class="alerts-kicker">Automated Email Notifications</span>
+                <h2 class="alerts-title">Never Miss a Scholarship Update or Deadline</h2>
+                <p class="alerts-desc">
+                    Sign in to subscribe to individual scholarships for deadline alerts, or set your preferred country, degree level, and field of study to receive instant email alerts whenever matching new scholarships are added.
+                </p>
+            </div>
+
+            <div class="alerts-banner-actions">
+                <AuthorizeView>
+                    <Authorized>
+                        <a href="/student-dashboard" class="btn-studify-amber">Manage My Alerts</a>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="/login" class="btn-studify-amber">Sign In for Alerts</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+                <a href="/scholarships" class="alerts-secondary-btn">Explore Directory</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private List<string> _countries = AppConstants.Countries.Popular.ToList();
+    private List<string> _degreeLevels = AppConstants.DegreeLevels.All.ToList();
+    private List<string> _popularFields = AppConstants.FieldsOfStudy.All.Take(6).ToList();
+
+    private string? _selectedCountry;
+    private string? _selectedDegreeLevel;
+    private string _activeDegreeTab = string.Empty;
+
+    private List<ScholarshipSummaryDto> _featuredScholarships = [];
+    private List<ScholarshipSummaryDto> _closingSoonScholarships = [];
+    private HomeShowcaseDto _showcase = new();
+    private bool _isLoading = true;
+
+    private IReadOnlyList<ScholarshipSummaryDto> FilteredFeaturedScholarships =>
+        string.IsNullOrEmpty(_activeDegreeTab)
+            ? _featuredScholarships.Take(3).ToList()
+            : _featuredScholarships
+                .Where(s => s.DegreeLevel.Equals(_activeDegreeTab, StringComparison.OrdinalIgnoreCase))
+                .Take(3)
+                .ToList();
+
+    private sealed record DegreeTabItem(string Label, string Value);
+    private static readonly DegreeTabItem[] _degreeTabs =
+    [
+        new("All Degrees", ""),
+        new("Bachelor's", AppConstants.DegreeLevels.Bachelors),
+        new("Master's", AppConstants.DegreeLevels.Masters),
+        new("PhD / Doctorate", AppConstants.DegreeLevels.PhD)
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var filters = await ScholarshipService.GetFilterOptionsAsync();
+            if (filters.Countries.Count > 0)
+            {
+                _countries = filters.Countries
+                    .Union(AppConstants.Countries.Popular, StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(c => c)
+                    .ToList();
+            }
+
+            if (filters.DegreeLevels.Count > 0)
+            {
+                _degreeLevels = filters.DegreeLevels;
+            }
+
+            _featuredScholarships = await ScholarshipService.GetFeaturedAsync(12);
+            _closingSoonScholarships = await ScholarshipService.GetClosingSoonAsync(365, 5);
+            _showcase = await ScholarshipService.GetHomeShowcaseAsync();
+
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User.GetUserIdOrNull();
+            if (userId.HasValue && _featuredScholarships.Count > 0)
+            {
+                var bookmarks = await BookmarkService.GetBookmarksAsync(userId.Value);
+                var bookmarkedIds = bookmarks.Select(b => b.ScholarshipId).ToHashSet();
+                foreach (var item in _featuredScholarships)
+                {
+                    item.IsBookmarked = bookmarkedIds.Contains(item.Id);
+                }
+            }
+        }
+        catch
+        {
+            // Keep default filter constants if initial load encounters a transient issue
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void HandleHeroSearch(HeroSearchCriteria criteria)
+    {
+        var queryParams = new Dictionary<string, object?>();
+
+        if (!string.IsNullOrWhiteSpace(criteria.Country))
+            queryParams["country"] = criteria.Country;
+
+        if (!string.IsNullOrWhiteSpace(criteria.DegreeLevel))
+            queryParams["degreeLevel"] = criteria.DegreeLevel;
+
+        var targetUri = Navigation.GetUriWithQueryParameters("/scholarships", queryParams);
+        Navigation.NavigateTo(targetUri);
+    }
+
+    private void SelectDegreeTab(string degreeValue)
+    {
+        _activeDegreeTab = degreeValue;
+    }
+
+    private void NavigateToScholarshipDetails(int scholarshipId)
+    {
+        Navigation.NavigateTo($"/scholarships/{scholarshipId}");
+    }
+
+    private async Task HandleToggleBookmark(int scholarshipId)
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.GetUserIdOrNull();
+        if (!userId.HasValue)
+        {
+            var returnUrl = Uri.EscapeDataString("/");
+            Navigation.NavigateTo($"/login?returnUrl={returnUrl}");
+            return;
+        }
+
+        try
+        {
+            var isBookmarked = await BookmarkService.ToggleAsync(userId.Value, scholarshipId);
+            var target = _featuredScholarships.FirstOrDefault(s => s.Id == scholarshipId);
+            if (target is not null)
+            {
+                target.IsBookmarked = isBookmarked;
+            }
+        }
+        catch
+        {
+            // Ignore transient failure
+        }
+    }
+
+    private string GetCountryQueryUrl(string country) =>
+        Navigation.GetUriWithQueryParameters("/scholarships", new Dictionary<string, object?>
+        {
+            ["country"] = country
+        });
+
+    private string GetFieldQueryUrl(string field) =>
+        Navigation.GetUriWithQueryParameters("/scholarships", new Dictionary<string, object?>
+        {
+            ["fieldOfStudy"] = field
+        });
+
+    private string GetUniversityQueryUrl(string country, string keyword) =>
+        Navigation.GetUriWithQueryParameters("/scholarships", new Dictionary<string, object?>
+        {
+            ["country"] = country,
+            ["university"] = keyword
+        });
+}

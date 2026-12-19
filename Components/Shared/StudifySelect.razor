@@ -1,0 +1,136 @@
+@implements IDisposable
+@inject Studify.Services.StudifySelectCoordinator Coordinator
+
+<div class="studify-select-wrap @(_isOpen ? "is-open" : "")" @onkeydown="HandleKeyDown">
+    @if (_isOpen)
+    {
+        <div class="studify-select-away" @onclick="Close" aria-hidden="true"></div>
+    }
+
+    <button type="button"
+            id="@Id"
+            class="studify-select-trigger @(_isOpen ? "is-open" : "") @TriggerCssClass"
+            aria-haspopup="listbox"
+            aria-expanded="@_isOpen"
+            aria-label="@AriaLabel"
+            @onclick="Toggle">
+        <span class="trigger-leading">
+            @if (!string.IsNullOrWhiteSpace(Value) && ShowFlags)
+            {
+                <CountryFlag Country="@Value" CssClass="flag-sm" />
+            }
+            <span class="trigger-text @(string.IsNullOrWhiteSpace(Value) ? "is-placeholder" : "")">
+                @(string.IsNullOrWhiteSpace(Value) ? Placeholder : Value)
+            </span>
+        </span>
+        <svg class="trigger-chevron @(_isOpen ? "rotated" : "")" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+    </button>
+
+    @if (_isOpen)
+    {
+        <div class="studify-select-panel" role="listbox" aria-label="@AriaLabel">
+            @if (!string.IsNullOrWhiteSpace(EmptyOptionText))
+            {
+                var emptySelected = string.IsNullOrWhiteSpace(Value);
+                <button type="button"
+                        role="option"
+                        aria-selected="@emptySelected"
+                        class="studify-select-option @(emptySelected ? "selected" : "")"
+                        @onclick="() => SelectAsync(null)">
+                    <span class="option-leading">
+                        <span>@EmptyOptionText</span>
+                    </span>
+                    @if (emptySelected)
+                    {
+                        <svg class="option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    }
+                </button>
+                <div class="studify-select-divider"></div>
+            }
+
+            @foreach (var item in Options)
+            {
+                var isSelected = string.Equals(Value, item, StringComparison.OrdinalIgnoreCase);
+                <button type="button"
+                        role="option"
+                        aria-selected="@isSelected"
+                        class="studify-select-option @(isSelected ? "selected" : "")"
+                        @onclick="() => SelectAsync(item)">
+                    <span class="option-leading">
+                        @if (ShowFlags)
+                        {
+                            <CountryFlag Country="@item" CssClass="flag-sm" />
+                        }
+                        <span class="option-text">@item</span>
+                    </span>
+                    @if (isSelected)
+                    {
+                        <svg class="option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    }
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<string> Options { get; set; } = [];
+    [Parameter] public string Placeholder { get; set; } = "Select...";
+    [Parameter] public string? EmptyOptionText { get; set; }
+    [Parameter] public bool ShowFlags { get; set; }
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public string? TriggerCssClass { get; set; }
+
+    private bool _isOpen;
+
+    protected override void OnInitialized()
+    {
+        Coordinator.OnOpened += HandleOtherOpened;
+    }
+
+    private void HandleOtherOpened(object sender)
+    {
+        if (!ReferenceEquals(sender, this) && _isOpen)
+        {
+            _isOpen = false;
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void Toggle()
+    {
+        _isOpen = !_isOpen;
+        if (_isOpen)
+        {
+            Coordinator.NotifyOpened(this);
+        }
+    }
+
+    private void Close() => _isOpen = false;
+
+    public void Dispose()
+    {
+        Coordinator.OnOpened -= HandleOtherOpened;
+    }
+
+    private void HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _isOpen = false;
+    }
+
+    private async Task SelectAsync(string? value)
+    {
+        Value = value;
+        _isOpen = false;
+        await ValueChanged.InvokeAsync(value);
+    }
+}

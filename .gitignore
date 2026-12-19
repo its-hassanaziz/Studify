@@ -1,0 +1,13 @@
+# Build & IDE artifacts
+bin/
+obj/
+.vs/
+*.user
+
+# Secrets & Credentials
+Secrets/
+*firebase-adminsdk*.json
+*.publishSettings
+Properties/PublishProfiles/*.pubxml.user
+appsettings.Development.json
+appsettings.Production.json

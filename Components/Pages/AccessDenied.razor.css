@@ -1,0 +1,110 @@
+.access-wrap {
+    background-color: #f8f7f2;
+    padding: 4.5rem 0 5.5rem;
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.access-card {
+    max-width: 620px;
+    margin: 0 auto;
+    background-color: #ffffff;
+    border: 1px solid #e2dacb;
+    border-top: 4px solid #df8618;
+    border-radius: 22px;
+    padding: 2.85rem 2.5rem;
+    text-align: center;
+    box-shadow: 0 20px 44px rgba(17, 50, 39, 0.08);
+}
+
+.access-shield-badge {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    background-color: #fdf2e1;
+    border: 1px solid #f2d5a7;
+    color: #c56a09;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.35rem;
+}
+
+.access-title {
+    font-size: clamp(1.65rem, 2.5vw, 2.05rem);
+    font-weight: 800;
+    color: #113227;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.7rem 0;
+}
+
+.access-desc {
+    font-size: 0.96rem;
+    line-height: 1.62;
+    color: #4b5d57;
+    margin: 0 auto 1.65rem;
+    max-width: 490px;
+}
+
+.access-identity-box {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    background-color: #f8f6f0;
+    border: 1px solid #e4dccd;
+    border-radius: 999px;
+    padding: 0.48rem 1.1rem;
+    font-size: 0.86rem;
+    color: #2c3f38;
+    margin-bottom: 1.75rem;
+}
+
+.role-chip {
+    background-color: #113227;
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.18rem 0.65rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.access-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+::deep .btn-access-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border: 1.5px solid #dfd8ca;
+    background-color: #fcfbf8;
+    color: #2c3f38;
+    border-radius: 999px;
+    padding: 0.64rem 1.35rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+::deep .btn-access-switch:hover {
+    background-color: #fdf2e1;
+    border-color: #df8618;
+    color: #a65c06;
+}
+
+@media (max-width: 575.98px) {
+    .access-card {
+        padding: 2.15rem 1.4rem;
+    }
+}

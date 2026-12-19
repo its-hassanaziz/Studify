@@ -1,0 +1,256 @@
+@rendermode InteractiveServer
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<header class="studify-header">
+    <!-- Pure CSS state checkbox: works 100% natively in SSR, InteractiveServer, and Hot Reload -->
+    <input type="checkbox"
+           id="studify-mobile-menu-toggle"
+           class="studify-menu-checkbox"
+           aria-hidden="true" />
+
+    <div class="studify-container studify-header-inner">
+        <!-- Primary Brand Logo (Icon + Text lockup) -->
+        <a class="studify-brand" href="/" aria-label="Studify Home" onclick="var t=document.getElementById('studify-mobile-menu-toggle');if(t)t.checked=false;">
+            <img src="/images/brand/studify-logo.png" alt="Studify" class="studify-brand-logo d-none d-sm-block" />
+            <div class="studify-brand-compact d-flex d-sm-none align-items-center gap-2">
+                <img src="/images/brand/studify-icon.png" alt="" class="studify-brand-icon" />
+                <img src="/images/brand/studify-wordmark.png" alt="Studify" class="studify-brand-wordmark" />
+            </div>
+        </a>
+
+        <!-- Desktop Center Navigation (matches hero design) -->
+        <nav class="studify-nav d-none d-lg-flex" aria-label="Main navigation">
+            <a href="/" class="studify-nav-item @(IsHomeActive() ? "active" : "")">Home</a>
+
+            <div class="studify-nav-dropdown">
+                <a href="/scholarships" class="studify-nav-item @(IsPathActive("/scholarships") ? "active" : "")">
+                    <span>Scholarships</span>
+                    <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </a>
+                <div class="studify-dropdown-menu">
+                    <a href="/scholarships" class="dropdown-entry">
+                        <span class="dropdown-entry-title">All Scholarships</span>
+                        <span class="dropdown-entry-sub">Browse verified global opportunities</span>
+                    </a>
+                    <a href="/scholarships?scholarshipType=Fully%20Funded" class="dropdown-entry">
+                        <span class="dropdown-entry-title">Fully Funded Awards</span>
+                        <span class="dropdown-entry-sub">Full tuition, stipend, and travel covered</span>
+                    </a>
+                    <a href="/scholarships?degreeLevel=Master%27s" class="dropdown-entry">
+                        <span class="dropdown-entry-title">Master's Scholarships</span>
+                        <span class="dropdown-entry-sub">Graduate programs across 50+ countries</span>
+                    </a>
+                    <a href="/scholarships?degreeLevel=PhD%20%2F%20Doctorate" class="dropdown-entry">
+                        <span class="dropdown-entry-title">PhD &amp; Doctoral Fellowships</span>
+                        <span class="dropdown-entry-sub">Research grants &amp; doctoral stipends</span>
+                    </a>
+                    <a href="/scholarships?degreeLevel=Bachelor%27s" class="dropdown-entry">
+                        <span class="dropdown-entry-title">Bachelor's / Undergraduate</span>
+                        <span class="dropdown-entry-sub">Merit &amp; financial need entrance awards</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="studify-nav-dropdown">
+                <a href="/#universities" class="studify-nav-item">
+                    <span>Universities</span>
+                    <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </a>
+                <div class="studify-dropdown-menu">
+                    <a href="/scholarships?country=United%20States" class="dropdown-entry">
+                        <span class="dropdown-entry-title">United States Institutions</span>
+                        <span class="dropdown-entry-sub">Fulbright &amp; top research universities</span>
+                    </a>
+                    <a href="/scholarships?country=United%20Kingdom" class="dropdown-entry">
+                        <span class="dropdown-entry-title">United Kingdom Universities</span>
+                        <span class="dropdown-entry-sub">Chevening, Oxford, Cambridge, UCL</span>
+                    </a>
+                    <a href="/scholarships?country=Germany" class="dropdown-entry">
+                        <span class="dropdown-entry-title">German Universities</span>
+                        <span class="dropdown-entry-sub">DAAD &amp; tuition-free public institutions</span>
+                    </a>
+                    <a href="/scholarships?country=Canada" class="dropdown-entry">
+                        <span class="dropdown-entry-title">Canadian Universities</span>
+                        <span class="dropdown-entry-sub">Vanier, Toronto, McGill &amp; UBC awards</span>
+                    </a>
+                    <a href="/#universities" class="dropdown-entry">
+                        <span class="dropdown-entry-title">Featured Host Universities</span>
+                        <span class="dropdown-entry-sub">Explore global partner institutions</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="studify-nav-dropdown">
+                <a href="/#how-it-works" class="studify-nav-item">
+                    <span>Resources</span>
+                    <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </a>
+                <div class="studify-dropdown-menu">
+                    <a href="/#closing-soon" class="dropdown-entry">
+                        <span class="dropdown-entry-title">Deadlines Closing Soon</span>
+                        <span class="dropdown-entry-sub">Upcoming intake application cutoffs</span>
+                    </a>
+                    <a href="/scholarships?languageProficiency=IELTS" class="dropdown-entry">
+                        <span class="dropdown-entry-title">IELTS &amp; TOEFL Guide</span>
+                        <span class="dropdown-entry-sub">Filter by English test requirements</span>
+                    </a>
+                    <a href="/#scholarship-alerts" class="dropdown-entry">
+                        <span class="dropdown-entry-title">Deadline Email Alerts</span>
+                        <span class="dropdown-entry-sub">Get updates before scholarships close</span>
+                    </a>
+                    <a href="/#how-it-works" class="dropdown-entry">
+                        <span class="dropdown-entry-title">Application Roadmap</span>
+                        <span class="dropdown-entry-sub">How to find, track, and apply</span>
+                    </a>
+                </div>
+            </div>
+
+            <a href="/about" class="studify-nav-item @(IsPathActive("/about") ? "active" : "")">About</a>
+        </nav>
+
+        <!-- Right CTA / Auth Action -->
+        <div class="studify-header-actions">
+            <AuthorizeView>
+                <Authorized Context="auth">
+                    @if (auth.User.IsInRole(AppConstants.Roles.Admin))
+                    {
+                        <a href="/admin-dashboard" class="studify-login-btn" title="Open Admin Console">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                            <span>@FormatDisplayName(auth.User.Identity?.Name)</span>
+                            <span class="header-admin-chip">Admin</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <a href="/student-dashboard" class="studify-login-btn" title="Open Student Dashboard">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            <span>@FormatDisplayName(auth.User.Identity?.Name)</span>
+                        </a>
+                    }
+
+                    <LogoutButton Text="Sign Out" CssClass="studify-logout-pill d-none d-sm-inline-flex" />
+                </Authorized>
+                <NotAuthorized>
+                    <a href="/login" class="studify-login-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <span>Login</span>
+                    </a>
+                </NotAuthorized>
+            </AuthorizeView>
+
+            <!-- Mobile Menu Toggle Label (bound to native checkbox for 0ms reliability) -->
+            <label for="studify-mobile-menu-toggle"
+                   class="studify-mobile-toggle d-inline-flex d-lg-none"
+                   role="button"
+                   tabindex="0"
+                   aria-label="Toggle navigation menu"
+                   aria-controls="studify-mobile-nav">
+                <svg class="toggle-icon-open" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="3" y1="7" x2="21" y2="7"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="17" x2="21" y2="17"></line>
+                </svg>
+                <svg class="toggle-icon-close" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </label>
+        </div>
+    </div>
+
+    <!-- Click-outside backdrop to close mobile drawer -->
+    <label for="studify-mobile-menu-toggle" class="studify-mobile-backdrop d-lg-none" aria-hidden="true"></label>
+
+    <!-- Mobile Navigation Drawer -->
+    <nav id="studify-mobile-nav" class="studify-mobile-drawer d-lg-none" aria-label="Mobile navigation">
+        <div class="studify-container mobile-drawer-inner"
+             onclick="if(event.target.closest('a')){var t=document.getElementById('studify-mobile-menu-toggle');if(t)t.checked=false;}">
+            <a href="/" class="mobile-nav-link @(IsHomeActive() ? "active" : "")">Home</a>
+
+            <div class="mobile-nav-group">
+                <a href="/scholarships" class="mobile-nav-link @(IsPathActive("/scholarships") ? "active" : "")">Scholarships</a>
+                <div class="mobile-sub-chips">
+                    <a href="/scholarships?scholarshipType=Fully%20Funded" class="mobile-sub-chip">Fully Funded</a>
+                    <a href="/scholarships?degreeLevel=Bachelor%27s" class="mobile-sub-chip">Bachelor's</a>
+                    <a href="/scholarships?degreeLevel=Master%27s" class="mobile-sub-chip">Master's</a>
+                    <a href="/scholarships?degreeLevel=PhD%20%2F%20Doctorate" class="mobile-sub-chip">PhD</a>
+                </div>
+            </div>
+
+            <a href="/#universities" class="mobile-nav-link">Universities</a>
+            <a href="/#how-it-works" class="mobile-nav-link">Resources</a>
+            <a href="/about" class="mobile-nav-link @(IsPathActive("/about") ? "active" : "")">About</a>
+
+            <AuthorizeView Roles="@AppConstants.Roles.Student">
+                <a href="/student-dashboard" class="mobile-nav-link">Student Dashboard</a>
+            </AuthorizeView>
+            <AuthorizeView Roles="@AppConstants.Roles.Admin">
+                <a href="/admin-dashboard" class="mobile-nav-link">Admin Dashboard</a>
+            </AuthorizeView>
+
+            <AuthorizeView>
+                <Authorized>
+                    <LogoutButton Text="Sign Out" CssClass="mobile-logout-btn" />
+                </Authorized>
+                <NotAuthorized>
+                    <a href="/register" class="mobile-nav-link">Create Free Account</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </nav>
+</header>
+
+@code {
+    private string _currentRelativePath = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        UpdatePath(Navigation.Uri);
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        UpdatePath(e.Location);
+        StateHasChanged();
+    }
+
+    private void UpdatePath(string uri)
+    {
+        var relative = Navigation.ToBaseRelativePath(uri);
+        var qIndex = relative.IndexOfAny(['?', '#']);
+        _currentRelativePath = qIndex >= 0 ? relative[..qIndex] : relative;
+    }
+
+    private bool IsHomeActive() => string.IsNullOrEmpty(_currentRelativePath);
+
+    private bool IsPathActive(string path) =>
+        _currentRelativePath.Equals(path.Trim('/'), StringComparison.OrdinalIgnoreCase);
+
+    private static string FormatDisplayName(string? fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName)) return "Dashboard";
+        var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 ? $"{parts[0]} {parts[1]}" : parts[0];
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

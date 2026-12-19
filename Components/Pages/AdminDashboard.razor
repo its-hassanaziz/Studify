@@ -1,0 +1,1997 @@
+@page "/admin-dashboard"
+@attribute [Authorize(Policy = AppConstants.Policies.AdminOnly)]
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@using Microsoft.Extensions.Options
+@using Studify.Common.Settings
+@inject IDashboardService DashboardService
+@inject IScholarshipService ScholarshipService
+@inject IUserService UserService
+@inject INotificationService NotificationService
+@inject IEmailSender EmailSender
+@inject IOptionsMonitor<EmailSettings> EmailSettingsMonitor
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Admin Console &mdash; Studify</PageTitle>
+
+@if (_isLoading)
+{
+    <section class="admin-loading-section">
+        <div class="studify-container">
+            <div class="admin-skeleton-hero"></div>
+            <div class="admin-skeleton-grid">
+                <div class="admin-skeleton-card"></div>
+                <div class="admin-skeleton-card"></div>
+                <div class="admin-skeleton-card"></div>
+                <div class="admin-skeleton-card"></div>
+            </div>
+        </div>
+    </section>
+}
+else if (_dashboard is null)
+{
+    <section class="admin-empty-shell">
+        <div class="studify-container">
+            <div class="admin-error-card">
+                <h2>Unable to load Admin Console</h2>
+                <p>@(_errorMessage ?? "Admin session could not be verified.")</p>
+                <a href="/login?returnUrl=/admin-dashboard" class="admin-btn-primary">Sign In</a>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+    <!-- =========================================================
+         EDITORIAL ADMIN HERO HEADER
+    ========================================================== -->
+    <section class="admin-hero">
+        <div class="admin-hero-bg" aria-hidden="true"></div>
+        <div class="admin-hero-scrim" aria-hidden="true"></div>
+
+        <div class="studify-container admin-hero-inner">
+            <nav class="admin-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">/</span>
+                <span>Admin Console</span>
+            </nav>
+
+            <div class="admin-hero-top">
+                <div>
+                    <h1 class="admin-hero-title">
+                        Studify <span class="text-amber">Curator Console</span>
+                    </h1>
+
+                    <p class="admin-hero-sub">
+                        Signed in as <strong>@_adminEmail</strong> &mdash; manage scholarships, post official deadline updates, administer user roles, and dispatch student alerts.
+                    </p>
+                </div>
+
+                <div class="admin-hero-actions">
+                    <button type="button" class="admin-btn-amber" @onclick="StartAddScholarshipFromHero">
+                        + Add Scholarship
+                    </button>
+                    <a href="/student-dashboard" class="admin-btn-glass">
+                        Student View
+                    </a>
+                </div>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div class="admin-kpi-grid">
+                <button type="button" class="admin-kpi-card" @onclick='() => SwitchTab("scholarships")'>
+                    <div class="admin-kpi-head">
+                        <span class="admin-kpi-label">Total Scholarships</span>
+                        <svg class="admin-kpi-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                        </svg>
+                    </div>
+                    <span class="admin-kpi-value">@_dashboard.TotalScholarships</span>
+                    <span class="admin-kpi-sub">
+                        @_dashboard.ActiveScholarships active &bull; @_dashboard.ClosingThisMonth closing &bull; @_dashboard.ExpiredScholarships expired
+                    </span>
+                </button>
+
+                <button type="button" class="admin-kpi-card" @onclick='() => SwitchTab("users")'>
+                    <div class="admin-kpi-head">
+                        <span class="admin-kpi-label">Registered Students</span>
+                        <svg class="admin-kpi-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </div>
+                    <span class="admin-kpi-value">@_dashboard.TotalStudents</span>
+                    <span class="admin-kpi-sub">
+                        +@_dashboard.NewStudentsThisMonth this month &bull; @_dashboard.TotalAdmins admins
+                    </span>
+                </button>
+
+                <button type="button" class="admin-kpi-card" @onclick='() => SwitchTab("overview")'>
+                    <div class="admin-kpi-head">
+                        <span class="admin-kpi-label">Alert Subscriptions</span>
+                        <svg class="admin-kpi-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                    </div>
+                    <span class="admin-kpi-value">@_dashboard.TotalSubscriptions</span>
+                    <span class="admin-kpi-sub">
+                        @_dashboard.TotalBookmarks total student bookmarks
+                    </span>
+                </button>
+
+                <button type="button" class="admin-kpi-card" @onclick='() => SwitchTab("notifications")'>
+                    <div class="admin-kpi-head">
+                        <span class="admin-kpi-label">Emails Sent (30d)</span>
+                        <svg class="admin-kpi-svg @(_dashboard.FailedEmailsLast30Days > 0 ? "svg-warn" : "")" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                    </div>
+                    <span class="admin-kpi-value">@_dashboard.EmailsSentLast30Days</span>
+                    <span class="admin-kpi-sub @(_dashboard.FailedEmailsLast30Days > 0 ? "sub-warn" : "")">
+                        @_dashboard.FailedEmailsLast30Days failed / pending retry
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <div class="admin-hero-wave" aria-hidden="true">
+            <svg viewBox="0 0 1440 72" preserveAspectRatio="none">
+                <path d="M0,26 C360,68 1080,68 1440,26 L1440,72 L0,72 Z" fill="#df8618" opacity="0.9"></path>
+                <path d="M0,34 C360,72 1080,72 1440,34 L1440,72 L0,72 Z" fill="#f8f7f2"></path>
+            </svg>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         ADMIN BODY & TABS
+    ========================================================== -->
+    <section class="admin-body">
+        <div class="studify-container">
+
+            @if (!string.IsNullOrWhiteSpace(_bannerMessage))
+            {
+                <div class="admin-toast @(_bannerIsError ? "toast-error" : "toast-success")" role="status">
+                    <span>@_bannerMessage</span>
+                    <button type="button" class="toast-close" aria-label="Dismiss notification" @onclick="ClearBanner">&times;</button>
+                </div>
+            }
+
+            <!-- Tab Bar -->
+            <div class="admin-tabs-bar" role="tablist" aria-label="Admin Console Sections">
+                <button type="button" role="tab" aria-selected="@(_activeTab == "overview")"
+                        class="admin-tab-btn @(_activeTab == "overview" ? "active" : "")"
+                        @onclick='() => SwitchTab("overview")'>
+                    Analytics Overview
+                </button>
+
+                <button type="button" role="tab" aria-selected="@(_activeTab == "scholarships")"
+                        class="admin-tab-btn @(_activeTab == "scholarships" ? "active" : "")"
+                        @onclick='() => SwitchTab("scholarships")'>
+                    Scholarships CRUD
+                    <span class="tab-count">@_dashboard.TotalScholarships</span>
+                </button>
+
+                <button type="button" role="tab" aria-selected="@(_activeTab == "updates")"
+                        class="admin-tab-btn @(_activeTab == "updates" ? "active" : "")"
+                        @onclick='() => SwitchTab("updates")'>
+                    Award Updates
+                </button>
+
+                <button type="button" role="tab" aria-selected="@(_activeTab == "users")"
+                        class="admin-tab-btn @(_activeTab == "users" ? "active" : "")"
+                        @onclick='() => SwitchTab("users")'>
+                    Users &amp; RBAC
+                    <span class="tab-count">@_usersResult.TotalCount</span>
+                </button>
+
+                <button type="button" role="tab" aria-selected="@(_activeTab == "notifications")"
+                        class="admin-tab-btn @(_activeTab == "notifications" ? "active" : "")"
+                        @onclick='() => SwitchTab("notifications")'>
+                    Email Alerts &amp; Dispatch
+                    <span class="tab-count">@_notifsResult.TotalCount</span>
+                </button>
+            </div>
+
+            <!-- =====================================================
+                 TAB 1: ANALYTICS OVERVIEW
+            ====================================================== -->
+            @if (_activeTab == "overview")
+            {
+                <div class="analytics-grid-3">
+                    <!-- Breakdown by Country -->
+                    <div class="admin-panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <span class="admin-eyebrow">Destinations</span>
+                                <h3>By Country</h3>
+                            </div>
+                        </div>
+
+                        @if (_dashboard.ScholarshipsByCountry.Count == 0)
+                        {
+                            <p class="empty-muted">No country distribution data yet.</p>
+                        }
+                        else
+                        {
+                            var maxCountry = Math.Max(1, _dashboard.ScholarshipsByCountry.Max(x => x.Count));
+                            <div class="breakdown-list">
+                                @foreach (var row in _dashboard.ScholarshipsByCountry)
+                                {
+                                    var pct = (int)Math.Round(row.Count * 100.0 / maxCountry);
+                                    <div class="breakdown-row">
+                                        <div class="breakdown-label-line">
+                                            <span class="breakdown-name">
+                                                <CountryFlag Country="@row.Label" CssClass="flag-sm" />
+                                                @row.Label
+                                            </span>
+                                            <span class="breakdown-count">@row.Count</span>
+                                        </div>
+                                        <div class="breakdown-track">
+                                            <div class="breakdown-fill fill-forest" style="width: @(pct)%;"></div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Breakdown by Degree Level -->
+                    <div class="admin-panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <span class="admin-eyebrow">Academic Tiers</span>
+                                <h3>By Degree Level</h3>
+                            </div>
+                        </div>
+
+                        @if (_dashboard.ScholarshipsByDegreeLevel.Count == 0)
+                        {
+                            <p class="empty-muted">No degree breakdown data yet.</p>
+                        }
+                        else
+                        {
+                            var maxDeg = Math.Max(1, _dashboard.ScholarshipsByDegreeLevel.Max(x => x.Count));
+                            <div class="breakdown-list">
+                                @foreach (var row in _dashboard.ScholarshipsByDegreeLevel)
+                                {
+                                    var pct = (int)Math.Round(row.Count * 100.0 / maxDeg);
+                                    <div class="breakdown-row">
+                                        <div class="breakdown-label-line">
+                                            <span class="breakdown-name">@row.Label</span>
+                                            <span class="breakdown-count">@row.Count</span>
+                                        </div>
+                                        <div class="breakdown-track">
+                                            <div class="breakdown-fill fill-amber" style="width: @(pct)%;"></div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Breakdown by Funding Type -->
+                    <div class="admin-panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <span class="admin-eyebrow">Financial Support</span>
+                                <h3>By Funding Type</h3>
+                            </div>
+                        </div>
+
+                        @if (_dashboard.ScholarshipsByType.Count == 0)
+                        {
+                            <p class="empty-muted">No funding breakdown data yet.</p>
+                        }
+                        else
+                        {
+                            var maxType = Math.Max(1, _dashboard.ScholarshipsByType.Max(x => x.Count));
+                            <div class="breakdown-list">
+                                @foreach (var row in _dashboard.ScholarshipsByType)
+                                {
+                                    var pct = (int)Math.Round(row.Count * 100.0 / maxType);
+                                    <div class="breakdown-row">
+                                        <div class="breakdown-label-line">
+                                            <span class="breakdown-name">@row.Label</span>
+                                            <span class="breakdown-count">@row.Count</span>
+                                        </div>
+                                        <div class="breakdown-track">
+                                            <div class="breakdown-fill fill-forest" style="width: @(pct)%;"></div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Second Analytics Row: Popular & Recent Students -->
+                <div class="analytics-grid-3 mt-space">
+                    <!-- Most Subscribed -->
+                    <div class="admin-panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <span class="admin-eyebrow">Active Alert Demand</span>
+                                <h3>Most Subscribed Awards</h3>
+                            </div>
+                        </div>
+
+                        @if (_dashboard.MostSubscribedScholarships.Count == 0)
+                        {
+                            <p class="empty-muted">No active scholarship subscriptions yet.</p>
+                        }
+                        else
+                        {
+                            <div class="ranking-list">
+                                @foreach (var s in _dashboard.MostSubscribedScholarships)
+                                {
+                                    <a href="/scholarships/@s.Id" class="ranking-row">
+                                        <CountryFlag Country="@s.Country" CssClass="flag-sm" />
+                                        <div class="ranking-info">
+                                            <span class="ranking-title">@s.Title</span>
+                                            <span class="ranking-sub">@s.UniversityName</span>
+                                        </div>
+                                        <span class="ranking-metric">@s.Count @(s.Count == 1 ? "subscriber" : "subscribers")</span>
+                                    </a>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Most Bookmarked -->
+                    <div class="admin-panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <span class="admin-eyebrow">Shortlist Demand</span>
+                                <h3>Most Bookmarked</h3>
+                            </div>
+                        </div>
+
+                        @if (_dashboard.MostBookmarkedScholarships.Count == 0)
+                        {
+                            <p class="empty-muted">No bookmarked awards yet.</p>
+                        }
+                        else
+                        {
+                            <div class="ranking-list">
+                                @foreach (var s in _dashboard.MostBookmarkedScholarships)
+                                {
+                                    <a href="/scholarships/@s.Id" class="ranking-row">
+                                        <CountryFlag Country="@s.Country" CssClass="flag-sm" />
+                                        <div class="ranking-info">
+                                            <span class="ranking-title">@s.Title</span>
+                                            <span class="ranking-sub">@s.DegreeLevel &bull; @s.ScholarshipType</span>
+                                        </div>
+                                        <span class="ranking-metric">@s.Count @(s.Count == 1 ? "bookmark" : "bookmarks")</span>
+                                    </a>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Recently Joined Students -->
+                    <div class="admin-panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <span class="admin-eyebrow">New Accounts</span>
+                                <h3>Recent Students</h3>
+                            </div>
+                            <button type="button" class="admin-link-btn" @onclick='() => SwitchTab("users")'>All Users &rarr;</button>
+                        </div>
+
+                        @if (_dashboard.RecentStudents.Count == 0)
+                        {
+                            <p class="empty-muted">No students registered yet.</p>
+                        }
+                        else
+                        {
+                            <div class="ranking-list">
+                                @foreach (var stu in _dashboard.RecentStudents)
+                                {
+                                    <div class="ranking-row">
+                                        <div class="avatar-initials">@GetInitials(stu.FullName)</div>
+                                        <div class="ranking-info">
+                                            <span class="ranking-title">@stu.FullName</span>
+                                            <span class="ranking-sub">@stu.Email</span>
+                                        </div>
+                                        <span class="ranking-metric">@stu.CreatedAt.ToString("dd MMM")</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- =====================================================
+                 TAB 2: SCHOLARSHIPS MANAGEMENT (FULL CRUD)
+            ====================================================== -->
+            @if (_activeTab == "scholarships")
+            {
+                @if (_showScholarshipEditor)
+                {
+                    <div id="scholarship-editor-panel" class="admin-panel editor-panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <span class="admin-eyebrow">@(_editingScholarshipId.HasValue ? $"Editing Award #{_editingScholarshipId}" : "New Curated Award")</span>
+                                <h2>@(_editingScholarshipId.HasValue ? "Edit Scholarship" : "Add New Scholarship")</h2>
+                            </div>
+                            <button type="button" class="admin-btn-ghost btn-sm" @onclick="CloseScholarshipEditor">
+                                &times; Close Editor
+                            </button>
+                        </div>
+
+                        <EditForm Model="_scholarshipForm" OnValidSubmit="SaveScholarshipAsync" class="admin-crud-form">
+                            <DataAnnotationsValidator />
+
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="sc-title">Scholarship Title <span class="req">*</span></label>
+                                    <InputText id="sc-title" class="admin-input" placeholder="e.g., Chevening Scholarship 2027" @bind-Value="_scholarshipForm.Title" />
+                                    <ValidationMessage For="() => _scholarshipForm.Title" class="field-err" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-uni">University / Sponsoring Body <span class="req">*</span></label>
+                                    <InputText id="sc-uni" class="admin-input" placeholder="e.g., University of Oxford or FCDO" @bind-Value="_scholarshipForm.UniversityName" />
+                                    <ValidationMessage For="() => _scholarshipForm.UniversityName" class="field-err" />
+                                </div>
+                            </div>
+
+                            <div class="form-grid-3">
+                                <div class="form-field">
+                                    <label for="sc-country">Country <span class="req">*</span></label>
+                                    <div class="country-input-wrap">
+                                        @if (!string.IsNullOrWhiteSpace(_scholarshipForm.Country))
+                                        {
+                                            <CountryFlag Country="@_scholarshipForm.Country" CssClass="flag-sm" />
+                                        }
+                                        <InputText id="sc-country"
+                                                   class="admin-input"
+                                                   list="admin-country-suggestions"
+                                                   placeholder="e.g., Germany"
+                                                   @bind-Value="_scholarshipForm.Country" />
+                                    </div>
+                                    <datalist id="admin-country-suggestions">
+                                        @foreach (var c in _countryOptions)
+                                        {
+                                            <option value="@c"></option>
+                                        }
+                                    </datalist>
+                                    <ValidationMessage For="() => _scholarshipForm.Country" class="field-err" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-city">City (Optional)</label>
+                                    <InputText id="sc-city" class="admin-input" placeholder="e.g., Berlin" @bind-Value="_scholarshipForm.City" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-link">Official Portal URL <span class="req">*</span></label>
+                                    <InputText id="sc-link" class="admin-input" placeholder="https://..." @bind-Value="_scholarshipForm.OfficialLink" />
+                                    <ValidationMessage For="() => _scholarshipForm.OfficialLink" class="field-err" />
+                                </div>
+                            </div>
+
+                            <div class="form-grid-3">
+                                <div class="form-field">
+                                    <label for="sc-degree">Degree Level <span class="req">*</span></label>
+                                    <StudifySelect Id="sc-degree"
+                                                   AriaLabel="Degree Level"
+                                                   Options="AppConstants.DegreeLevels.All"
+                                                   Placeholder="Select degree..."
+                                                   @bind-Value="_scholarshipForm.DegreeLevel" />
+                                    <ValidationMessage For="() => _scholarshipForm.DegreeLevel" class="field-err" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-field">Field of Study <span class="req">*</span></label>
+                                    <StudifySelect Id="sc-field"
+                                                   AriaLabel="Field of Study"
+                                                   Options="AppConstants.FieldsOfStudy.All"
+                                                   Placeholder="Select field..."
+                                                   @bind-Value="_scholarshipForm.FieldOfStudy" />
+                                    <ValidationMessage For="() => _scholarshipForm.FieldOfStudy" class="field-err" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-type">Funding / Scholarship Type <span class="req">*</span></label>
+                                    <StudifySelect Id="sc-type"
+                                                   AriaLabel="Scholarship Type"
+                                                   Options="AppConstants.ScholarshipTypes.All"
+                                                   Placeholder="Select funding type..."
+                                                   @bind-Value="_scholarshipForm.ScholarshipType" />
+                                    <ValidationMessage For="() => _scholarshipForm.ScholarshipType" class="field-err" />
+                                </div>
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="sc-lang">Language Proficiency Requirement <span class="req">*</span></label>
+                                    <InputText id="sc-lang"
+                                               class="admin-input"
+                                               list="admin-lang-suggestions"
+                                               placeholder="e.g., IELTS 6.5 or TOEFL iBT 90"
+                                               @bind-Value="_scholarshipForm.LanguageProficiencyRequirement" />
+                                    <datalist id="admin-lang-suggestions">
+                                        @foreach (var lang in AppConstants.LanguageTests.All)
+                                        {
+                                            <option value="@lang"></option>
+                                        }
+                                    </datalist>
+                                    <ValidationMessage For="() => _scholarshipForm.LanguageProficiencyRequirement" class="field-err" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-programs">Eligible Degree Programs <span class="req">*</span></label>
+                                    <InputText id="sc-programs"
+                                               class="admin-input"
+                                               placeholder="Comma-separated (e.g., MSc Computer Science, MSc AI, Data Science)"
+                                               @bind-Value="_scholarshipForm.EligibleDegreePrograms" />
+                                    <ValidationMessage For="() => _scholarshipForm.EligibleDegreePrograms" class="field-err" />
+                                </div>
+                            </div>
+
+                            <div class="form-grid-4">
+                                <div class="form-field">
+                                    <label for="sc-deadline">Application Deadline <span class="req">*</span></label>
+                                    <InputDate id="sc-deadline" class="admin-input" @bind-Value="_scholarshipForm.Deadline" />
+                                    <ValidationMessage For="() => _scholarshipForm.Deadline" class="field-err" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-start">Program Start Date</label>
+                                    <InputDate id="sc-start" class="admin-input" @bind-Value="_scholarshipForm.StartDate" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-fee">Application Fee</label>
+                                    <InputText id="sc-fee" class="admin-input" placeholder="e.g., Free / Waived" @bind-Value="_scholarshipForm.ApplicationFee" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-awards">Number of Awards</label>
+                                    <InputNumber id="sc-awards" class="admin-input" placeholder="e.g., 150" @bind-Value="_scholarshipForm.NumberOfAwards" />
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="sc-desc">Overview &amp; Description <span class="req">*</span></label>
+                                <InputTextArea id="sc-desc" class="admin-textarea" rows="3" @bind-Value="_scholarshipForm.Description" />
+                                <ValidationMessage For="() => _scholarshipForm.Description" class="field-err" />
+                            </div>
+
+                            <div class="form-grid-3">
+                                <div class="form-field">
+                                    <label for="sc-cov">Coverage &amp; Financial Benefits</label>
+                                    <InputTextArea id="sc-cov" class="admin-textarea" rows="4" placeholder="Use ; or line breaks to separate bullet points" @bind-Value="_scholarshipForm.CoverageDetails" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-elig">Eligibility Criteria</label>
+                                    <InputTextArea id="sc-elig" class="admin-textarea" rows="4" placeholder="Use ; or line breaks to separate criteria" @bind-Value="_scholarshipForm.EligibilityCriteria" />
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="sc-docs">Required Documents</label>
+                                    <InputTextArea id="sc-docs" class="admin-textarea" rows="4" placeholder="Use ; or line breaks to separate documents" @bind-Value="_scholarshipForm.RequiredDocuments" />
+                                </div>
+                            </div>
+
+                            <div class="editor-checks-row">
+                                <label class="admin-check-box">
+                                    <InputCheckbox @bind-Value="_scholarshipForm.IsActive" />
+                                    <span>Active &amp; visible to students</span>
+                                </label>
+
+                                <label class="admin-check-box">
+                                    <InputCheckbox @bind-Value="_scholarshipForm.NotifySubscribers" />
+                                    <span>@(_editingScholarshipId.HasValue ? "Notify subscribed students about changes" : "Queue new-scholarship alert for matching students")</span>
+                                </label>
+                            </div>
+
+                            <div class="editor-submit-row">
+                                <button type="button" class="admin-btn-ghost" disabled="@_isMutating" @onclick="CloseScholarshipEditor">
+                                    Cancel
+                                </button>
+                                <button type="submit" class="admin-btn-primary" disabled="@_isMutating">
+                                    @(_isMutating ? "Saving..." : _editingScholarshipId.HasValue ? "Save Scholarship Changes" : "Publish Scholarship")
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                }
+
+                <!-- Scholarships Table Card -->
+                <div class="admin-panel">
+                    <div class="admin-panel-head head-wrap">
+                        <div>
+                            <span class="admin-eyebrow">Directory Inventory</span>
+                            <h2>Scholarships Management</h2>
+                        </div>
+                        <button type="button" class="admin-btn-primary" @onclick="OpenNewScholarshipEditor">
+                            + Add Scholarship
+                        </button>
+                    </div>
+
+                    <!-- Filters Row -->
+                    <div class="crud-filter-bar">
+                        <input type="search"
+                               class="admin-search-input"
+                               placeholder="Search title, university, program..."
+                               @bind="_scQuery.Search"
+                               @bind:event="oninput"
+                               @onkeydown="HandleScholarshipSearchKeyDown" />
+
+                        <div class="crud-select-cell">
+                            <StudifySelect Id="f-country"
+                                           AriaLabel="Filter by Country"
+                                           Options="_countryOptions"
+                                           ShowFlags="true"
+                                           EmptyOptionText="All Countries"
+                                           Placeholder="All Countries"
+                                           Value="@_scQuery.Country"
+                                           ValueChanged="OnFilterCountryChanged" />
+                        </div>
+
+                        <div class="crud-select-cell">
+                            <StudifySelect Id="f-degree"
+                                           AriaLabel="Filter by Degree Level"
+                                           Options="AppConstants.DegreeLevels.All"
+                                           EmptyOptionText="All Degrees"
+                                           Placeholder="All Degrees"
+                                           Value="@_scQuery.DegreeLevel"
+                                           ValueChanged="OnFilterDegreeChanged" />
+                        </div>
+
+                        <div class="crud-select-cell">
+                            <StudifySelect Id="f-type"
+                                           AriaLabel="Filter by Funding Type"
+                                           Options="AppConstants.ScholarshipTypes.All"
+                                           EmptyOptionText="All Funding"
+                                           Placeholder="All Funding"
+                                           Value="@_scQuery.ScholarshipType"
+                                           ValueChanged="OnFilterTypeChanged" />
+                        </div>
+
+                        <label class="inline-check">
+                            <input type="checkbox"
+                                   checked="@_scQuery.IncludeExpired"
+                                   @onchange="OnIncludeExpiredChanged" />
+                            <span>Expired</span>
+                        </label>
+
+                        <label class="inline-check">
+                            <input type="checkbox"
+                                   checked="@_scQuery.IncludeInactive"
+                                   @onchange="OnIncludeInactiveChanged" />
+                            <span>Inactive</span>
+                        </label>
+
+                        <button type="button" class="admin-btn-sand btn-sm" @onclick="ApplyScholarshipFiltersAsync">Search</button>
+                        <button type="button" class="admin-btn-ghost btn-sm" @onclick="ResetScholarshipFiltersAsync">Reset</button>
+                    </div>
+
+                    @if (_scholarshipsResult.Items.Count == 0)
+                    {
+                        <div class="admin-empty-box">
+                            <p>No scholarships found for the selected filters.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="sc-directory-list">
+                            @foreach (var s in _scholarshipsResult.Items)
+                            {
+                                <article class="sc-dir-card @(!s.IsActive ? "is-inactive" : "")">
+                                    <div class="sc-dir-main">
+                                        <div class="sc-dir-meta">
+                                            <span class="sc-dir-country">
+                                                <CountryFlag Country="@s.Country" CssClass="flag-sm" />
+                                                <strong>@s.Country</strong>
+                                            </span>
+                                            <span class="sc-meta-sep" aria-hidden="true">&bull;</span>
+                                            <span class="sc-meta-text">@s.DegreeLevel</span>
+                                            <span class="sc-meta-sep" aria-hidden="true">&bull;</span>
+                                            <span class="sc-type-pill">@s.ScholarshipType</span>
+                                            <span class="sc-status-pill @(s.IsActive ? "pill-active" : "pill-inactive")">
+                                                @(s.IsActive ? "Active" : "Inactive")
+                                            </span>
+                                        </div>
+
+                                        <h3 class="sc-dir-title">
+                                            <a href="/scholarships/@s.Id">@s.Title</a>
+                                        </h3>
+
+                                        <div class="sc-dir-sub">
+                                            <span class="sc-dir-uni">@s.UniversityName</span>
+                                            <span class="sc-dir-deadline @(s.IsExpired ? "dl-expired" : s.DaysUntilDeadline <= 14 ? "dl-urgent" : "dl-open")">
+                                                Due @s.Deadline.ToString("dd MMM yyyy") &bull; @(s.IsExpired ? "Expired" : $"{s.DaysUntilDeadline}d left")
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="sc-dir-actions">
+                                        <button type="button"
+                                                class="sc-act-btn sc-act-edit"
+                                                disabled="@_isMutating"
+                                                @onclick="() => BeginEditScholarshipAsync(s.Id)">
+                                            Edit
+                                        </button>
+                                        <button type="button"
+                                                class="sc-act-btn sc-act-update"
+                                                disabled="@_isMutating"
+                                                @onclick="() => JumpToPostUpdateAsync(s.Id, s.Title)">
+                                            Update
+                                        </button>
+                                        <button type="button"
+                                                class="sc-act-btn sc-act-toggle"
+                                                disabled="@_isMutating"
+                                                @onclick="() => ToggleScholarshipActiveAsync(s)">
+                                            @(s.IsActive ? "Deactivate" : "Activate")
+                                        </button>
+
+                                        @if (_confirmDeleteScholarshipId == s.Id)
+                                        {
+                                            <button type="button"
+                                                    class="sc-act-btn sc-act-confirm"
+                                                    disabled="@_isMutating"
+                                                    @onclick="() => DeleteScholarshipConfirmedAsync(s.Id)">
+                                                Confirm?
+                                            </button>
+                                            <button type="button"
+                                                    class="sc-act-btn sc-act-cancel"
+                                                    disabled="@_isMutating"
+                                                    @onclick="() => _confirmDeleteScholarshipId = null">
+                                                Cancel
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="sc-act-btn sc-act-delete"
+                                                    disabled="@_isMutating"
+                                                    @onclick="() => _confirmDeleteScholarshipId = s.Id">
+                                                Delete
+                                            </button>
+                                        }
+                                    </div>
+                                </article>
+                            }
+                        </div>
+
+                        @if (_scholarshipsResult.TotalPages > 1)
+                        {
+                            <div class="admin-pagination">
+                                <button type="button"
+                                        class="admin-btn-outline btn-sm"
+                                        disabled="@(!_scholarshipsResult.HasPreviousPage || _isMutating)"
+                                        @onclick="() => LoadScholarshipsPageAsync(_scQuery.Page - 1)">
+                                    &larr; Previous
+                                </button>
+                                <span class="page-label">Page @_scholarshipsResult.Page of @_scholarshipsResult.TotalPages (@_scholarshipsResult.TotalCount total)</span>
+                                <button type="button"
+                                        class="admin-btn-outline btn-sm"
+                                        disabled="@(!_scholarshipsResult.HasNextPage || _isMutating)"
+                                        @onclick="() => LoadScholarshipsPageAsync(_scQuery.Page + 1)">
+                                    Next &rarr;
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+
+            <!-- =====================================================
+                 TAB 3: SCHOLARSHIP UPDATES / ANNOUNCEMENTS
+            ====================================================== -->
+            @if (_activeTab == "updates")
+            {
+                <div class="updates-split-grid">
+                    <!-- Post Update Form -->
+                    <div id="update-editor-panel" class="admin-panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <span class="admin-eyebrow">Subscriber Broadcast</span>
+                                <h2>Post Scholarship Update</h2>
+                            </div>
+                        </div>
+
+                        <p class="panel-desc">
+                            Publishing an update records it on the scholarship's public page and automatically queues email notifications for students subscribed to update alerts.
+                        </p>
+
+                        <EditForm Model="_updateForm" OnValidSubmit="PublishScholarshipUpdateAsync" class="admin-crud-form">
+                            <DataAnnotationsValidator />
+
+                            <div class="form-field">
+                                <label for="upd-scholarship">Target Scholarship <span class="req">*</span></label>
+                                <StudifySelect Id="upd-scholarship"
+                                               AriaLabel="Select Scholarship"
+                                               Options="_scholarshipOptionLabels"
+                                               Placeholder="Choose a scholarship..."
+                                               Value="@_selectedUpdateScholarshipLabel"
+                                               ValueChanged="OnUpdateTargetChanged" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="upd-type">Update Category</label>
+                                <StudifySelect Id="upd-type"
+                                               AriaLabel="Update Type"
+                                               Options="AppConstants.UpdateTypes.All"
+                                               Placeholder="General"
+                                               @bind-Value="_updateForm.UpdateType" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="upd-title">Announcement Title <span class="req">*</span></label>
+                                <InputText id="upd-title"
+                                           class="admin-input"
+                                           placeholder="e.g., Application Deadline Extended to 15 Nov"
+                                           @bind-Value="_updateForm.Title" />
+                                <ValidationMessage For="() => _updateForm.Title" class="field-err" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="upd-msg">Detailed Message <span class="req">*</span></label>
+                                <InputTextArea id="upd-msg"
+                                               class="admin-textarea"
+                                               rows="4"
+                                               placeholder="Share what changed in eligibility, intake timeline, or required documents..."
+                                               @bind-Value="_updateForm.Message" />
+                                <ValidationMessage For="() => _updateForm.Message" class="field-err" />
+                            </div>
+
+                            <div class="editor-submit-row">
+                                <button type="submit"
+                                        class="admin-btn-primary"
+                                        disabled="@(_isMutating || !_selectedUpdateScholarshipId.HasValue)">
+                                    @(_isMutating ? "Publishing..." : "Publish & Queue Alerts")
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+
+                    <!-- Existing Updates Timeline -->
+                    <div class="admin-panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <span class="admin-eyebrow">Published History</span>
+                                <h3>Updates for Selected Scholarship</h3>
+                            </div>
+                        </div>
+
+                        @if (!_selectedUpdateScholarshipId.HasValue)
+                        {
+                            <div class="admin-empty-box">
+                                <p>Select a scholarship on the left to inspect or manage its posted announcements.</p>
+                            </div>
+                        }
+                        else if (_selectedScholarshipUpdates.Count == 0)
+                        {
+                            <div class="admin-empty-box">
+                                <p>No updates posted for this scholarship yet.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="updates-timeline">
+                                @foreach (var u in _selectedScholarshipUpdates)
+                                {
+                                    <div class="timeline-card">
+                                        <div class="timeline-top">
+                                            <div class="timeline-badges">
+                                                <span class="mini-pill pill-amber-soft">@u.UpdateType</span>
+                                                <span class="mini-pill @(u.NotificationSent ? "tag-open" : "tag-urgent")">
+                                                    @(u.NotificationSent ? "Alerts Sent" : "Queued for Dispatch")
+                                                </span>
+                                            </div>
+                                            <span class="timeline-date">@u.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+                                        </div>
+
+                                        <h4 class="timeline-title">@u.Title</h4>
+                                        <p class="timeline-msg">@u.Message</p>
+
+                                        <div class="timeline-foot">
+                                            <button type="button"
+                                                    class="admin-btn-danger-outline btn-xs"
+                                                    disabled="@_isMutating"
+                                                    @onclick="() => DeleteScholarshipUpdateAsync(u.ScholarshipId, u.Id)">
+                                                Delete Announcement
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- =====================================================
+                 TAB 4: USERS & RBAC MANAGEMENT
+            ====================================================== -->
+            @if (_activeTab == "users")
+            {
+                <div class="admin-panel">
+                    <div class="admin-panel-head head-wrap">
+                        <div>
+                            <span class="admin-eyebrow">Access Control &amp; Accounts</span>
+                            <h2>Users &amp; RBAC Management</h2>
+                            <p class="panel-desc">Switch roles between Admin and Student, activate/suspend accounts, or remove users.</p>
+                        </div>
+                    </div>
+
+                    <div class="crud-filter-bar">
+                        <input type="search"
+                               class="admin-search-input"
+                               placeholder="Search user name or email..."
+                               @bind="_userQuery.Search"
+                               @bind:event="oninput"
+                               @onkeydown="HandleUserSearchKeyDown" />
+
+                        <div class="crud-select-cell">
+                            <StudifySelect Id="u-role"
+                                           AriaLabel="Filter by Role"
+                                           Options="AppConstants.Roles.All"
+                                           EmptyOptionText="All Roles"
+                                           Placeholder="All Roles"
+                                           Value="@_userQuery.Role"
+                                           ValueChanged="OnUserRoleFilterChanged" />
+                        </div>
+
+                        <div class="crud-select-cell">
+                            <StudifySelect Id="u-status"
+                                           AriaLabel="Filter by Status"
+                                           Options="_userStatusFilterOptions"
+                                           EmptyOptionText="All Statuses"
+                                           Placeholder="All Statuses"
+                                           Value="@_userStatusFilterLabel"
+                                           ValueChanged="OnUserStatusFilterChanged" />
+                        </div>
+
+                        <button type="button" class="admin-btn-sand btn-sm" @onclick="ApplyUserFiltersAsync">Search</button>
+                        <button type="button" class="admin-btn-ghost btn-sm" @onclick="ResetUserFiltersAsync">Reset</button>
+                    </div>
+
+                    @if (_usersResult.Items.Count == 0)
+                    {
+                        <div class="admin-empty-box">
+                            <p>No users match the selected criteria.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Academic Profile</th>
+                                        <th>Role</th>
+                                        <th>Account Status</th>
+                                        <th class="text-right">RBAC &amp; Account Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var u in _usersResult.Items)
+                                    {
+                                        var isSelf = u.Id == _adminUserId;
+                                        <tr class="@(!u.IsActive ? "row-muted" : "")">
+                                            <td>
+                                                <div class="user-name-cell">
+                                                    <strong>@u.FullName</strong>
+                                                    @if (isSelf)
+                                                    {
+                                                        <span class="self-tag">You</span>
+                                                    }
+                                                </div>
+                                                <div class="table-subtext">@u.Email</div>
+                                            </td>
+                                            <td>
+                                                <div class="table-subtext">
+                                                    @(string.IsNullOrWhiteSpace(u.CurrentDegreeLevel) ? "Degree not set" : u.CurrentDegreeLevel)
+                                                    @if (!string.IsNullOrWhiteSpace(u.FieldOfStudy))
+                                                    {
+                                                        <span> &bull; @u.FieldOfStudy</span>
+                                                    }
+                                                </div>
+                                                <div class="table-subtext">
+                                                    Joined @u.CreatedAt.ToString("dd MMM yyyy")
+                                                    &bull; Alerts @(u.ReceiveNewScholarshipAlerts ? "On" : "Off")
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @{
+                                                    var isSuperAdmin = AppConstants.Roles.IsSuperAdminEmail(u.Email);
+                                                }
+                                                <span class="role-badge @(u.Role == AppConstants.Roles.Admin ? "role-admin" : "role-student")">
+                                                    @(isSuperAdmin ? "Super Admin" : u.Role)
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="status-dot @(u.IsActive ? "dot-active" : "dot-inactive")">
+                                                    @(u.IsActive ? "Active" : "Suspended")
+                                                </span>
+                                            </td>
+                                            <td class="actions-cell">
+                                                <div class="row-actions">
+                                                    @if (isSuperAdmin)
+                                                    {
+                                                        <span class="self-guard-note">Protected Super Admin</span>
+                                                    }
+                                                    else if (isSelf)
+                                                    {
+                                                        <span class="self-guard-note">Current Admin Session</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        var targetRole = u.Role == AppConstants.Roles.Admin
+                                                            ? AppConstants.Roles.Student
+                                                            : AppConstants.Roles.Admin;
+
+                                                        <button type="button"
+                                                                class="admin-btn-sand btn-xs"
+                                                                disabled="@_isMutating"
+                                                                @onclick="() => SwitchUserRoleAsync(u, targetRole)">
+                                                            Make @targetRole
+                                                        </button>
+
+                                                        <button type="button"
+                                                                class="admin-btn-ghost btn-xs"
+                                                                disabled="@_isMutating"
+                                                                @onclick="() => ToggleUserStatusAsync(u)">
+                                                            @(u.IsActive ? "Deactivate" : "Activate")
+                                                        </button>
+
+                                                        @if (_confirmDeleteUserId == u.Id)
+                                                        {
+                                                            <button type="button"
+                                                                    class="admin-btn-danger btn-xs"
+                                                                    disabled="@_isMutating"
+                                                                    @onclick="() => DeleteUserConfirmedAsync(u.Id)">
+                                                                Confirm?
+                                                            </button>
+                                                            <button type="button"
+                                                                    class="admin-btn-ghost btn-xs"
+                                                                    disabled="@_isMutating"
+                                                                    @onclick="() => _confirmDeleteUserId = null">
+                                                                No
+                                                            </button>
+                                                        }
+                                                        else
+                                                        {
+                                                            <button type="button"
+                                                                    class="admin-btn-danger-outline btn-xs"
+                                                                    disabled="@_isMutating"
+                                                                    @onclick="() => _confirmDeleteUserId = u.Id">
+                                                                Delete
+                                                            </button>
+                                                        }
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (_usersResult.TotalPages > 1)
+                        {
+                            <div class="admin-pagination">
+                                <button type="button"
+                                        class="admin-btn-outline btn-sm"
+                                        disabled="@(!_usersResult.HasPreviousPage || _isMutating)"
+                                        @onclick="() => LoadUsersPageAsync(_userQuery.Page - 1)">
+                                    &larr; Previous
+                                </button>
+                                <span class="page-label">Page @_usersResult.Page of @_usersResult.TotalPages (@_usersResult.TotalCount users)</span>
+                                <button type="button"
+                                        class="admin-btn-outline btn-sm"
+                                        disabled="@(!_usersResult.HasNextPage || _isMutating)"
+                                        @onclick="() => LoadUsersPageAsync(_userQuery.Page + 1)">
+                                    Next &rarr;
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+
+            <!-- =====================================================
+                 TAB 5: EMAIL ALERTS LOG & MANUAL DISPATCH
+            ====================================================== -->
+            @if (_activeTab == "notifications")
+            {
+                var smtpCfg = EmailSettingsMonitor.CurrentValue;
+
+                <!-- Brevo SMTP Status Strip -->
+                <div class="smtp-status-card admin-panel @(EmailSender.IsSmtpConfigured ? "smtp-live" : "smtp-sim")">
+                    <div class="smtp-status-info">
+                        <div class="smtp-badge-row">
+                            <span class="smtp-indicator @(EmailSender.IsSmtpConfigured ? "ind-live" : "ind-sim")">
+                                @(EmailSender.IsSmtpConfigured ? "Brevo SMTP Active" : "Dev Simulation Mode")
+                            </span>
+                            <span class="smtp-host-chip">@(string.IsNullOrWhiteSpace(smtpCfg.Host) ? "Host not set" : $"{smtpCfg.Host}:{smtpCfg.Port}")</span>
+                            @if (!string.IsNullOrWhiteSpace(smtpCfg.FromEmail))
+                            {
+                                <span class="smtp-host-chip">From: @smtpCfg.FromEmail</span>
+                            }
+                        </div>
+                        <p class="panel-desc smtp-desc">
+                            @if (EmailSender.IsSmtpConfigured)
+                            {
+                                <span>Live transactional delivery is connected. Automated Welcome, Subscription, Deadline (7/3/1d), Update, and New-Award emails send via Brevo SMTP.</span>
+                            }
+                            else
+                            {
+                                <span>Add your Brevo <strong>UserName</strong>, <strong>Password</strong> (SMTP key), and verified <strong>FromEmail</strong> in <code>appsettings.json</code> (under <code>Email</code>) to start sending real emails.</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+
+                <div class="dispatch-banner-card admin-panel mt-space">
+                    <div>
+                        <span class="admin-eyebrow">Outbox Worker Trigger</span>
+                        <h2>Email Alerts Log &amp; Manual Dispatch</h2>
+                        <p class="panel-desc">
+                            Run an immediate scan across closing-soon deadlines (7, 3, and 1 days), unpublished scholarship updates, and matching new awards, then dispatch queued emails via SMTP.
+                        </p>
+                        <div class="dispatch-metrics-line">
+                            <span class="mini-pill tag-open">@_dashboard.EmailsSentLast30Days sent (last 30d)</span>
+                            <span class="mini-pill @(_dashboard.FailedEmailsLast30Days > 0 ? "tag-expired" : "tag-open")">
+                                @_dashboard.FailedEmailsLast30Days failed / pending retry (last 30d)
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="dispatch-actions-col">
+                        <button type="button"
+                                class="admin-btn-amber dispatch-btn"
+                                disabled="@_isDispatching"
+                                @onclick="TriggerManualDispatchAsync">
+                            @(_isDispatching ? "Scanning & Dispatching..." : "Run Dispatch Cycle Now")
+                        </button>
+                        <button type="button"
+                                class="admin-btn-outline btn-sm"
+                                disabled="@_isDispatching"
+                                @onclick="RetryFailedNotificationsAsync">
+                            Retry Failed Emails
+                        </button>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_dispatchSummary))
+                {
+                    <div class="dispatch-result-box">
+                        @_dispatchSummary
+                    </div>
+                }
+
+                <div class="admin-panel mt-space">
+                    <div class="admin-panel-head head-wrap">
+                        <div>
+                            <span class="admin-eyebrow">Global Outbox Audit</span>
+                            <h3>All Student Email Alerts (@_notifsResult.TotalCount)</h3>
+                        </div>
+                        <button type="button" class="admin-btn-ghost btn-sm" disabled="@_isMutating" @onclick="() => LoadNotificationsPageAsync(_notifPage)">
+                            Refresh Log
+                        </button>
+                    </div>
+
+                    @if (_notifsResult.Items.Count == 0)
+                    {
+                        <div class="admin-empty-box">
+                            <p>No email notifications logged in the outbox yet.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Recipient &amp; Subject</th>
+                                        <th>Delivery Status</th>
+                                        <th>Created (UTC)</th>
+                                        <th>Dispatched (UTC)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var n in _notifsResult.Items)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="mini-pill">@n.NotificationType</span>
+                                            </td>
+                                            <td>
+                                                <div class="table-primary-link">@n.Subject</div>
+                                                <div class="table-subtext">To: <strong>@n.ToEmail</strong> &bull; Attempts: @n.AttemptCount</div>
+                                                @if (n.ScholarshipId.HasValue && !string.IsNullOrWhiteSpace(n.ScholarshipTitle))
+                                                {
+                                                    <a href="/scholarships/@n.ScholarshipId.Value" class="notif-award-link">
+                                                        @n.ScholarshipTitle &rarr;
+                                                    </a>
+                                                }
+                                                @if (!n.IsSent && !string.IsNullOrWhiteSpace(n.ErrorMessage))
+                                                {
+                                                    <div class="notif-err-note">@n.ErrorMessage</div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="status-dot @(n.IsSent ? "dot-active" : n.AttemptCount >= 3 ? "dot-inactive" : "dot-pending")">
+                                                    @(n.IsSent ? "Delivered" : n.AttemptCount >= 3 ? "Failed (Max Retries)" : "Pending / Retry")
+                                                </span>
+                                            </td>
+                                            <td class="table-date">@n.CreatedAt.ToString("dd MMM yyyy, HH:mm")</td>
+                                            <td class="table-date">@(n.SentAt?.ToString("dd MMM yyyy, HH:mm") ?? "—")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (_notifsResult.TotalPages > 1)
+                        {
+                            <div class="admin-pagination">
+                                <button type="button"
+                                        class="admin-btn-outline btn-sm"
+                                        disabled="@(!_notifsResult.HasPreviousPage || _isMutating)"
+                                        @onclick="() => LoadNotificationsPageAsync(_notifPage - 1)">
+                                    &larr; Previous
+                                </button>
+                                <span class="page-label">Page @_notifsResult.Page of @_notifsResult.TotalPages</span>
+                                <button type="button"
+                                        class="admin-btn-outline btn-sm"
+                                        disabled="@(!_notifsResult.HasNextPage || _isMutating)"
+                                        @onclick="() => LoadNotificationsPageAsync(_notifPage + 1)">
+                                    Next &rarr;
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? RequestedTab { get; set; }
+
+    private int _adminUserId;
+    private string _adminEmail = string.Empty;
+    private bool _isLoading = true;
+    private bool _isMutating;
+    private bool _isDispatching;
+    private string? _pendingScrollElementId;
+
+    private string _activeTab = "overview";
+    private string? _errorMessage;
+    private string? _bannerMessage;
+    private bool _bannerIsError;
+    private string? _dispatchSummary;
+
+    private AdminDashboardDto? _dashboard;
+    private PagedResult<ScholarshipSummaryDto> _scholarshipsResult = new();
+    private PagedResult<UserDto> _usersResult = new();
+    private PagedResult<NotificationDto> _notifsResult = new();
+    private int _notifPage = 1;
+
+    private ScholarshipQueryParameters _scQuery = new()
+    {
+        IncludeExpired = true,
+        IncludeInactive = true,
+        SortBy = AppConstants.SortOptions.Newest,
+        SortOrder = "desc",
+        Page = 1,
+        PageSize = 12
+    };
+
+    private UserQueryParameters _userQuery = new() { Page = 1, PageSize = 15 };
+    private readonly IReadOnlyList<string> _userStatusFilterOptions = ["Active Only", "Suspended Only"];
+    private string? _userStatusFilterLabel;
+
+    private IReadOnlyList<string> _countryOptions = AppConstants.Countries.Popular;
+
+    // Scholarship CRUD Editor
+    private bool _showScholarshipEditor;
+    private int? _editingScholarshipId;
+    private int? _confirmDeleteScholarshipId;
+    private ScholarshipUpsertRequest _scholarshipForm = CreateBlankScholarshipForm();
+
+    // Post Updates State
+    private List<string> _scholarshipOptionLabels = [];
+    private readonly Dictionary<string, int> _scholarshipLabelToId = new();
+    private string? _selectedUpdateScholarshipLabel;
+    private int? _selectedUpdateScholarshipId;
+    private CreateScholarshipUpdateRequest _updateForm = new() { UpdateType = AppConstants.UpdateTypes.General };
+    private List<ScholarshipUpdateDto> _selectedScholarshipUpdates = [];
+
+    // User Delete Confirmation
+    private int? _confirmDeleteUserId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        var uid = user.GetUserIdOrNull();
+        if (uid is null || !user.IsAdmin())
+        {
+            Navigation.NavigateTo("/access-denied", forceLoad: true);
+            return;
+        }
+
+        _adminUserId = uid.Value;
+        _adminEmail = user.FindFirstValue(ClaimTypes.Email) ?? user.Identity?.Name ?? "Administrator";
+
+        if (!string.IsNullOrWhiteSpace(RequestedTab))
+        {
+            _activeTab = NormalizeTab(RequestedTab);
+        }
+
+        await LoadAllDataSequentiallyAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrWhiteSpace(RequestedTab))
+        {
+            _activeTab = NormalizeTab(RequestedTab);
+        }
+    }
+
+    private static string NormalizeTab(string tab) => tab.Trim().ToLowerInvariant() switch
+    {
+        "scholarships" => "scholarships",
+        "updates" => "updates",
+        "users" => "users",
+        "notifications" => "notifications",
+        _ => "overview"
+    };
+
+    private async Task SwitchTab(string tab)
+    {
+        _activeTab = NormalizeTab(tab);
+        _confirmDeleteScholarshipId = null;
+        _confirmDeleteUserId = null;
+        ClearBanner();
+
+        if (_activeTab == "overview" && !_isLoading && !_isMutating && !_isDispatching)
+        {
+            _dashboard = await DashboardService.GetAdminDashboardAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!string.IsNullOrEmpty(_pendingScrollElementId))
+        {
+            var targetId = _pendingScrollElementId;
+            _pendingScrollElementId = null;
+            await JS.InvokeVoidAsync("studifyScrollTo", targetId);
+        }
+    }
+
+    private async Task LoadAllDataSequentiallyAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            // Sequential awaits only — scoped EF Core services share one DbContext per circuit.
+            _dashboard = await DashboardService.GetAdminDashboardAsync();
+            _scholarshipsResult = await ScholarshipService.SearchAsync(_scQuery, _adminUserId, isAdmin: true);
+            _usersResult = await UserService.GetUsersAsync(_userQuery);
+            _notifsResult = await NotificationService.GetAllNotificationsAsync(_notifPage, 20);
+
+            var filterOpts = await ScholarshipService.GetFilterOptionsAsync();
+            _countryOptions = filterOpts.Countries.Count > 0 ? filterOpts.Countries : AppConstants.Countries.Popular;
+
+            await RefreshScholarshipPickerListAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task RefreshScholarshipPickerListAsync()
+    {
+        var all = await ScholarshipService.SearchAsync(new ScholarshipQueryParameters
+        {
+            IncludeExpired = true,
+            IncludeInactive = true,
+            SortBy = AppConstants.SortOptions.Title,
+            SortOrder = "asc",
+            Page = 1,
+            PageSize = 100
+        }, _adminUserId, isAdmin: true);
+
+        _scholarshipOptionLabels.Clear();
+        _scholarshipLabelToId.Clear();
+
+        foreach (var item in all.Items)
+        {
+            var label = FormatScholarshipOption(item.Id, item.Title);
+            _scholarshipOptionLabels.Add(label);
+            _scholarshipLabelToId[label] = item.Id;
+        }
+
+        if (_selectedUpdateScholarshipId.HasValue)
+        {
+            var existing = _scholarshipLabelToId.FirstOrDefault(kv => kv.Value == _selectedUpdateScholarshipId.Value);
+            if (!string.IsNullOrEmpty(existing.Key))
+            {
+                _selectedUpdateScholarshipLabel = existing.Key;
+            }
+        }
+        else if (_scholarshipOptionLabels.Count > 0)
+        {
+            _selectedUpdateScholarshipLabel = _scholarshipOptionLabels[0];
+            _selectedUpdateScholarshipId = _scholarshipLabelToId[_selectedUpdateScholarshipLabel];
+        }
+
+        if (_selectedUpdateScholarshipId.HasValue)
+        {
+            _selectedScholarshipUpdates = await ScholarshipService.GetUpdatesAsync(_selectedUpdateScholarshipId.Value);
+        }
+        else
+        {
+            _selectedScholarshipUpdates = [];
+        }
+    }
+
+    private static string FormatScholarshipOption(int id, string title) =>
+        $"#{id} — {title}";
+
+    private static ScholarshipUpsertRequest CreateBlankScholarshipForm() => new()
+    {
+        Deadline = DateTime.UtcNow.Date.AddMonths(3),
+        DegreeLevel = AppConstants.DegreeLevels.Masters,
+        FieldOfStudy = AppConstants.FieldsOfStudy.All[0],
+        ScholarshipType = AppConstants.ScholarshipTypes.FullyFunded,
+        IsActive = true,
+        NotifySubscribers = true
+    };
+
+    private void StartAddScholarshipFromHero()
+    {
+        _activeTab = "scholarships";
+        _confirmDeleteScholarshipId = null;
+        _confirmDeleteUserId = null;
+        OpenNewScholarshipEditor();
+    }
+
+    private void OpenNewScholarshipEditor()
+    {
+        _editingScholarshipId = null;
+        _scholarshipForm = CreateBlankScholarshipForm();
+        _showScholarshipEditor = true;
+        _pendingScrollElementId = "scholarship-editor-panel";
+        ClearBanner();
+    }
+
+    private void CloseScholarshipEditor()
+    {
+        _showScholarshipEditor = false;
+        _editingScholarshipId = null;
+    }
+
+    private async Task BeginEditScholarshipAsync(int id)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            var detail = await ScholarshipService.GetByIdAsync(id, _adminUserId, isAdmin: true, countView: false);
+            _editingScholarshipId = detail.Id;
+            _scholarshipForm = new ScholarshipUpsertRequest
+            {
+                Title = detail.Title,
+                Description = detail.Description,
+                UniversityName = detail.UniversityName,
+                Country = detail.Country,
+                City = detail.City,
+                DegreeLevel = detail.DegreeLevel,
+                FieldOfStudy = detail.FieldOfStudy,
+                ScholarshipType = detail.ScholarshipType,
+                LanguageProficiencyRequirement = detail.LanguageProficiencyRequirement,
+                EligibleDegreePrograms = detail.EligibleDegreePrograms,
+                CoverageDetails = detail.CoverageDetails,
+                EligibilityCriteria = detail.EligibilityCriteria,
+                RequiredDocuments = detail.RequiredDocuments,
+                OfficialLink = detail.OfficialLink,
+                Deadline = detail.Deadline,
+                StartDate = detail.StartDate,
+                ApplicationFee = detail.ApplicationFee,
+                NumberOfAwards = detail.NumberOfAwards,
+                IsActive = detail.IsActive,
+                NotifySubscribers = true
+            };
+            _showScholarshipEditor = true;
+            _pendingScrollElementId = "scholarship-editor-panel";
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task SaveScholarshipAsync()
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            if (_editingScholarshipId.HasValue)
+            {
+                var updated = await ScholarshipService.UpdateAsync(_editingScholarshipId.Value, _scholarshipForm);
+                ShowSuccess($"Updated \"{updated.Title}\".");
+            }
+            else
+            {
+                var created = await ScholarshipService.CreateAsync(_scholarshipForm);
+                ShowSuccess($"Published new scholarship \"{created.Title}\".");
+            }
+
+            _showScholarshipEditor = false;
+            _editingScholarshipId = null;
+
+            _dashboard = await DashboardService.GetAdminDashboardAsync();
+            _scholarshipsResult = await ScholarshipService.SearchAsync(_scQuery, _adminUserId, isAdmin: true);
+            await RefreshScholarshipPickerListAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ToggleScholarshipActiveAsync(ScholarshipSummaryDto s)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            var nextActive = !s.IsActive;
+            await ScholarshipService.SetActiveAsync(s.Id, nextActive);
+            _dashboard = await DashboardService.GetAdminDashboardAsync();
+            _scholarshipsResult = await ScholarshipService.SearchAsync(_scQuery, _adminUserId, isAdmin: true);
+            ShowSuccess($"\"{s.Title}\" is now {(nextActive ? "Active" : "Inactive")}.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task DeleteScholarshipConfirmedAsync(int id)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await ScholarshipService.DeleteAsync(id);
+            _confirmDeleteScholarshipId = null;
+            if (_editingScholarshipId == id) CloseScholarshipEditor();
+
+            _dashboard = await DashboardService.GetAdminDashboardAsync();
+            if (_scholarshipsResult.Items.Count == 1 && _scQuery.Page > 1) _scQuery.Page--;
+            _scholarshipsResult = await ScholarshipService.SearchAsync(_scQuery, _adminUserId, isAdmin: true);
+            await RefreshScholarshipPickerListAsync();
+            ShowSuccess("Scholarship deleted.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    // Scholarship Filter Handlers
+    private async Task OnFilterCountryChanged(string? val)
+    {
+        _scQuery.Country = val;
+        _scQuery.Page = 1;
+        await ApplyScholarshipFiltersAsync();
+    }
+
+    private async Task OnFilterDegreeChanged(string? val)
+    {
+        _scQuery.DegreeLevel = val;
+        _scQuery.Page = 1;
+        await ApplyScholarshipFiltersAsync();
+    }
+
+    private async Task OnFilterTypeChanged(string? val)
+    {
+        _scQuery.ScholarshipType = val;
+        _scQuery.Page = 1;
+        await ApplyScholarshipFiltersAsync();
+    }
+
+    private async Task OnIncludeExpiredChanged(ChangeEventArgs e)
+    {
+        _scQuery.IncludeExpired = e.Value is bool b && b;
+        _scQuery.Page = 1;
+        await ApplyScholarshipFiltersAsync();
+    }
+
+    private async Task OnIncludeInactiveChanged(ChangeEventArgs e)
+    {
+        _scQuery.IncludeInactive = e.Value is bool b && b;
+        _scQuery.Page = 1;
+        await ApplyScholarshipFiltersAsync();
+    }
+
+    private async Task HandleScholarshipSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            _scQuery.Page = 1;
+            await ApplyScholarshipFiltersAsync();
+        }
+    }
+
+    private async Task ApplyScholarshipFiltersAsync()
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            _scholarshipsResult = await ScholarshipService.SearchAsync(_scQuery, _adminUserId, isAdmin: true);
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ResetScholarshipFiltersAsync()
+    {
+        _scQuery = new ScholarshipQueryParameters
+        {
+            IncludeExpired = true,
+            IncludeInactive = true,
+            SortBy = AppConstants.SortOptions.Newest,
+            SortOrder = "desc",
+            Page = 1,
+            PageSize = 12
+        };
+        await ApplyScholarshipFiltersAsync();
+    }
+
+    private async Task LoadScholarshipsPageAsync(int page)
+    {
+        if (page < 1) return;
+        _scQuery.Page = page;
+        await ApplyScholarshipFiltersAsync();
+    }
+
+    // Updates / Announcements Handlers
+    private async Task JumpToPostUpdateAsync(int scholarshipId, string title)
+    {
+        _activeTab = "updates";
+        _confirmDeleteScholarshipId = null;
+        _confirmDeleteUserId = null;
+        ClearBanner();
+        _selectedUpdateScholarshipId = scholarshipId;
+        _selectedUpdateScholarshipLabel = FormatScholarshipOption(scholarshipId, title);
+        _selectedScholarshipUpdates = await ScholarshipService.GetUpdatesAsync(scholarshipId);
+        _pendingScrollElementId = "update-editor-panel";
+    }
+
+    private async Task OnUpdateTargetChanged(string? label)
+    {
+        _selectedUpdateScholarshipLabel = label;
+        if (!string.IsNullOrWhiteSpace(label) && _scholarshipLabelToId.TryGetValue(label, out var id))
+        {
+            _selectedUpdateScholarshipId = id;
+            _selectedScholarshipUpdates = await ScholarshipService.GetUpdatesAsync(id);
+        }
+        else
+        {
+            _selectedUpdateScholarshipId = null;
+            _selectedScholarshipUpdates = [];
+        }
+    }
+
+    private async Task PublishScholarshipUpdateAsync()
+    {
+        if (_isMutating || !_selectedUpdateScholarshipId.HasValue) return;
+        _isMutating = true;
+        try
+        {
+            await ScholarshipService.AddUpdateAsync(_selectedUpdateScholarshipId.Value, _updateForm);
+            _updateForm = new CreateScholarshipUpdateRequest { UpdateType = AppConstants.UpdateTypes.General };
+            _selectedScholarshipUpdates = await ScholarshipService.GetUpdatesAsync(_selectedUpdateScholarshipId.Value);
+            ShowSuccess("Scholarship update posted and queued for subscriber email alerts.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task DeleteScholarshipUpdateAsync(int scholarshipId, int updateId)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await ScholarshipService.DeleteUpdateAsync(scholarshipId, updateId);
+            _selectedScholarshipUpdates = await ScholarshipService.GetUpdatesAsync(scholarshipId);
+            ShowSuccess("Announcement deleted.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    // Users & RBAC Handlers
+    private async Task OnUserRoleFilterChanged(string? val)
+    {
+        _userQuery.Role = val;
+        _userQuery.Page = 1;
+        await ApplyUserFiltersAsync();
+    }
+
+    private async Task OnUserStatusFilterChanged(string? label)
+    {
+        _userStatusFilterLabel = label;
+        _userQuery.IsActive = label switch
+        {
+            "Active Only" => true,
+            "Suspended Only" => false,
+            _ => null
+        };
+        _userQuery.Page = 1;
+        await ApplyUserFiltersAsync();
+    }
+
+    private async Task HandleUserSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            _userQuery.Page = 1;
+            await ApplyUserFiltersAsync();
+        }
+    }
+
+    private async Task ApplyUserFiltersAsync()
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            _usersResult = await UserService.GetUsersAsync(_userQuery);
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ResetUserFiltersAsync()
+    {
+        _userStatusFilterLabel = null;
+        _userQuery = new UserQueryParameters { Page = 1, PageSize = 15 };
+        await ApplyUserFiltersAsync();
+    }
+
+    private async Task LoadUsersPageAsync(int page)
+    {
+        if (page < 1) return;
+        _userQuery.Page = page;
+        await ApplyUserFiltersAsync();
+    }
+
+    private async Task SwitchUserRoleAsync(UserDto user, string newRole)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await UserService.ChangeRoleAsync(_adminUserId, user.Id, newRole);
+            _dashboard = await DashboardService.GetAdminDashboardAsync();
+            _usersResult = await UserService.GetUsersAsync(_userQuery);
+            ShowSuccess($"Updated {user.FullName}'s role to {newRole}.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ToggleUserStatusAsync(UserDto user)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            var next = !user.IsActive;
+            await UserService.SetStatusAsync(_adminUserId, user.Id, next);
+            _usersResult = await UserService.GetUsersAsync(_userQuery);
+            ShowSuccess($"{user.FullName} is now {(next ? "Active" : "Suspended")}.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task DeleteUserConfirmedAsync(int userId)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        try
+        {
+            await UserService.DeleteUserAsync(_adminUserId, userId);
+            _confirmDeleteUserId = null;
+            _dashboard = await DashboardService.GetAdminDashboardAsync();
+            if (_usersResult.Items.Count == 1 && _userQuery.Page > 1) _userQuery.Page--;
+            _usersResult = await UserService.GetUsersAsync(_userQuery);
+            ShowSuccess("User account permanently removed.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    // Notifications & Manual Dispatch Handlers
+    private async Task TriggerManualDispatchAsync()
+    {
+        if (_isDispatching) return;
+        _isDispatching = true;
+        _dispatchSummary = null;
+        try
+        {
+            var deadlines = await NotificationService.QueueDeadlineRemindersAsync();
+            var updates = await NotificationService.QueueScholarshipUpdateAlertsAsync();
+            var newScholarships = await NotificationService.QueueNewScholarshipAlertsAsync();
+            var sent = await NotificationService.DispatchPendingAsync(100);
+
+            _dispatchSummary =
+                $"Dispatch cycle complete: queued {deadlines} deadline reminder(s), {updates} update alert(s), and {newScholarships} new-scholarship alert(s); delivered {sent} email(s).";
+
+            _dashboard = await DashboardService.GetAdminDashboardAsync();
+            _notifPage = 1;
+            _notifsResult = await NotificationService.GetAllNotificationsAsync(_notifPage, 20);
+            ShowSuccess("Manual email dispatch cycle completed.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isDispatching = false;
+        }
+    }
+
+    private async Task RetryFailedNotificationsAsync()
+    {
+        if (_isDispatching) return;
+        _isDispatching = true;
+        _dispatchSummary = null;
+        try
+        {
+            var sent = await NotificationService.RetryFailedAndDispatchAsync();
+            _dispatchSummary = $"Retry complete: delivered {sent} previously failed/pending email(s).";
+            _dashboard = await DashboardService.GetAdminDashboardAsync();
+            _notifPage = 1;
+            _notifsResult = await NotificationService.GetAllNotificationsAsync(_notifPage, 20);
+            ShowSuccess($"Retry completed ({sent} delivered).");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isDispatching = false;
+        }
+    }
+
+    private async Task LoadNotificationsPageAsync(int page)
+    {
+        if (_isMutating || page < 1) return;
+        _isMutating = true;
+        try
+        {
+            _notifPage = page;
+            _notifsResult = await NotificationService.GetAllNotificationsAsync(_notifPage, 20);
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void ShowSuccess(string message)
+    {
+        _bannerIsError = false;
+        _bannerMessage = message;
+    }
+
+    private void ShowError(string message)
+    {
+        _bannerIsError = true;
+        _bannerMessage = message;
+    }
+
+    private void ClearBanner() => _bannerMessage = null;
+
+    private static string GetInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "S";
+        var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2
+            ? $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[1][0])}"
+            : char.ToUpperInvariant(parts[0][0]).ToString();
+    }
+}

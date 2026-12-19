@@ -1,0 +1,349 @@
+@page "/about"
+@rendermode InteractiveServer
+@inject IScholarshipService ScholarshipService
+@inject NavigationManager Navigation
+
+<PageTitle>About Studify &mdash; Your Global Education Partner</PageTitle>
+
+<!-- ======================== ABOUT HERO (NEW FULL-BLEED CAMPUS PHOTO) ======================== -->
+<section class="about-hero" aria-labelledby="about-heading">
+    <div class="about-hero-bg" aria-hidden="true"></div>
+    <div class="about-hero-scrim" aria-hidden="true"></div>
+
+    <div class="studify-container about-hero-inner">
+        <div class="about-hero-copy">
+            <div class="about-eyebrow">
+                <span class="about-eyebrow-line" aria-hidden="true"></span>
+                <span>ABOUT STUDIFY</span>
+            </div>
+
+            <h1 id="about-heading" class="about-headline">
+                Opening Doors to <span class="about-headline-accent">Global</span><br />
+                Higher Education
+            </h1>
+
+            <p class="about-lead">
+                Verified government &amp; university scholarships, direct official portals, and timely email deadline alerts &mdash; completely free for students.
+            </p>
+
+            <div class="about-hero-actions">
+                <a href="/scholarships" class="btn-studify-amber">
+                    <span>Explore Scholarships</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </a>
+                <AuthorizeView>
+                    <Authorized>
+                        <a href="/student-dashboard" class="about-ghost-btn">Open My Dashboard</a>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="/login" class="about-ghost-btn">Sign In for Alerts</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sleek Bottom Stat Strip inside Hero -->
+    <div class="about-metrics-band">
+        <div class="studify-container">
+            <div class="about-metrics-grid">
+                <div class="about-metric-item">
+                    <span class="metric-num">100%</span>
+                    <span class="metric-text">Verified Official Links</span>
+                </div>
+                <div class="about-metric-item">
+                    <span class="metric-num">@(_countryCount > 0 ? $"{_countryCount}+" : "50+")</span>
+                    <span class="metric-text">Study Destinations</span>
+                </div>
+                <div class="about-metric-item">
+                    <span class="metric-num">@(_degreeLevelCount > 0 ? _degreeLevelCount : 5)</span>
+                    <span class="metric-text">Degree Levels Covered</span>
+                </div>
+                <div class="about-metric-item">
+                    <span class="metric-num metric-num-amber">7 / 3 / 1d</span>
+                    <span class="metric-text">Automated Deadline Alerts</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signature Dual-Tone Wave -->
+    <div class="about-wave-wrap" aria-hidden="true">
+        <svg class="about-wave-svg" viewBox="0 0 1440 80" preserveAspectRatio="none">
+            <path d="M0,8 C145,42 300,66 475,76 L0,80 Z" fill="#DF8618"></path>
+            <path d="M1140,75 C1235,44 1335,12 1440,8 L1440,14 C1338,18 1242,48 1152,77 Z" fill="#DF8618"></path>
+            <path d="M0,26 C118,54 238,70 365,76 C630,79 920,79 1110,76 C1225,56 1330,22 1440,19 L1440,80 L0,80 Z" fill="#133428"></path>
+        </svg>
+    </div>
+</section>
+
+<!-- ======================== WHY WE BUILT STUDIFY (VISUAL-FIRST, LOW-TEXT) ======================== -->
+<section class="about-story-section">
+    <div class="studify-container">
+        <div class="story-visual-grid">
+            <!-- Left: Editorial Library Photograph + Floating Direct-Link Badge -->
+            <div class="story-photo-wrap">
+                <img src="/images/about-story.jpg"
+                     alt="International graduate students exploring scholarship opportunities in a university library"
+                     class="story-photo" />
+                <div class="story-floating-badge">
+                    <img src="/images/brand/studify-icon.png" alt="" class="floating-badge-icon" />
+                    <div>
+                        <strong class="floating-badge-title">Zero Middlemen</strong>
+                        <span class="floating-badge-sub">100% Direct Official Portals</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Crisp Headline + 2x2 Visual Feature Tiles -->
+            <div class="story-content-col">
+                <span class="section-eyebrow">Why Studify</span>
+                <h2 class="section-heading">Built for <span class="section-heading-accent">Clarity</span>, Not Clutter</h2>
+                <p class="story-short-lead">
+                    No scattered blogs or expired links &mdash; just structured scholarship details and timely email reminders.
+                </p>
+
+                <div class="visual-pillars-grid">
+                    <div class="pillar-tile">
+                        <span class="pillar-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                <polyline points="9 12 11 14 15 10"></polyline>
+                            </svg>
+                        </span>
+                        <h3 class="pillar-title">Verified Portals</h3>
+                        <p class="pillar-note">Direct university &amp; government apply links.</p>
+                    </div>
+
+                    <div class="pillar-tile">
+                        <span class="pillar-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                            </svg>
+                        </span>
+                        <h3 class="pillar-title">Smart Filtering</h3>
+                        <p class="pillar-note">Country, degree, field, funding &amp; IELTS.</p>
+                    </div>
+
+                    <div class="pillar-tile">
+                        <span class="pillar-icon pillar-icon-amber" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                            </svg>
+                        </span>
+                        <h3 class="pillar-title">Deadline Alerts</h3>
+                        <p class="pillar-note">Automated 7, 3 &amp; 1-day email reminders.</p>
+                    </div>
+
+                    <div class="pillar-tile">
+                        <span class="pillar-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                        </span>
+                        <h3 class="pillar-title">Saved Bookmarks</h3>
+                        <p class="pillar-note">Track target awards with private notes.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ======================== GLOBAL SCHOLARSHIP NETWORK (VISUAL BENTO SHOWCASE) ======================== -->
+<section class="about-bento-section">
+    <div class="studify-container">
+        <div class="bento-header-row">
+            <div>
+                <span class="section-eyebrow">Global Scholarship Network</span>
+                <h2 class="section-heading">Connecting Scholars Across <span class="section-heading-accent">Continents</span></h2>
+            </div>
+            <p class="section-lead bento-sub">
+                Explore flagship study destinations, full funding tiers, and proactive reminder timelines at a glance.
+            </p>
+        </div>
+
+        <div class="bento-grid">
+            <!-- Panel 1 (Left Large): Interactive Country Flag Showcase -->
+            <div class="bento-card bento-destinations">
+                <div class="bento-card-head">
+                    <div>
+                        <span class="bento-kicker">Flagship Destinations</span>
+                        <h3 class="bento-title">Top Study Countries</h3>
+                    </div>
+                    <a href="/scholarships" class="bento-link">Browse all &rarr;</a>
+                </div>
+
+                @if (_networkDestinations.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Active study destinations appear here automatically as scholarships are published.</p>
+                }
+                else
+                {
+                    <div class="bento-flags-grid">
+                        @foreach (var dest in _networkDestinations)
+                        {
+                            <a href="@GetCountryUrl(dest.Country)" class="bento-country-tile">
+                                <CountryFlag Country="@dest.Country" CssClass="flag-md" />
+                                <div class="bento-country-info">
+                                    <span class="bento-country-name">@dest.Country</span>
+                                    <span class="bento-country-tag">@dest.FlagshipSummary</span>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Panel 2 (Right Column Stack) -->
+            <div class="bento-right-stack">
+                <!-- Top-Right: Deep Forest Funding Tiers Visual Card -->
+                <div class="bento-card bento-funding">
+                    <span class="bento-kicker bento-kicker-gold">Funding Coverage</span>
+                    <h3 class="bento-title bento-title-light">Every Award Type Covered</h3>
+                    <div class="funding-chips-grid">
+                        <a href="/scholarships?scholarshipType=Fully%20Funded" class="funding-visual-chip">
+                            <span class="chip-dot"></span>Fully Funded
+                        </a>
+                        <a href="/scholarships?scholarshipType=Tuition%20Waiver" class="funding-visual-chip">
+                            <span class="chip-dot"></span>Tuition Waiver
+                        </a>
+                        <a href="/scholarships?scholarshipType=Fellowship" class="funding-visual-chip">
+                            <span class="chip-dot"></span>Fellowships
+                        </a>
+                        <a href="/scholarships?scholarshipType=Partially%20Funded" class="funding-visual-chip">
+                            <span class="chip-dot"></span>Partially Funded
+                        </a>
+                        <a href="/scholarships?scholarshipType=Grant" class="funding-visual-chip">
+                            <span class="chip-dot"></span>Research Grants
+                        </a>
+                        <a href="/scholarships?degreeLevel=PhD%20%2F%20Doctorate" class="funding-visual-chip">
+                            <span class="chip-dot"></span>Stipend + Airfare
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Bottom-Right: Visual Alert Countdown Timeline Card -->
+                <div class="bento-card bento-timeline">
+                    <div class="timeline-head">
+                        <div>
+                            <span class="bento-kicker">Proactive Email Reminders</span>
+                            <h3 class="bento-title">Never Miss a Cutoff</h3>
+                        </div>
+                        <img src="/images/brand/studify-icon.png" alt="" class="timeline-emblem" />
+                    </div>
+
+                    <div class="reminder-track">
+                        <div class="reminder-node">
+                            <span class="node-badge">7d</span>
+                            <span class="node-label">Early Alert</span>
+                        </div>
+                        <span class="reminder-line" aria-hidden="true"></span>
+                        <div class="reminder-node">
+                            <span class="node-badge">3d</span>
+                            <span class="node-label">Final Review</span>
+                        </div>
+                        <span class="reminder-line" aria-hidden="true"></span>
+                        <div class="reminder-node reminder-node-urgent">
+                            <span class="node-badge">1d</span>
+                            <span class="node-label">Last Call</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ======================== VERIFICATION STANDARD & FINAL CTA ======================== -->
+<section class="about-bottom-section">
+    <div class="studify-container">
+        <div class="verification-row-header">
+            <span class="section-eyebrow">Quality Standard</span>
+            <h2 class="section-heading">How Every Listing Is <span class="section-heading-accent">Vetted</span></h2>
+        </div>
+
+        <div class="verification-grid">
+            <div class="verify-card">
+                <span class="verify-step">01</span>
+                <h3 class="verify-title">Official Source</h3>
+                <p class="verify-desc">Confirmed directly on university or ministry portals.</p>
+            </div>
+            <div class="verify-card">
+                <span class="verify-step">02</span>
+                <h3 class="verify-title">Program &amp; IELTS Check</h3>
+                <p class="verify-desc">Eligible degrees and language rules mapped clearly.</p>
+            </div>
+            <div class="verify-card">
+                <span class="verify-step">03</span>
+                <h3 class="verify-title">Accurate Deadlines</h3>
+                <p class="verify-desc">Live countdowns tracked in UTC for global applicants.</p>
+            </div>
+            <div class="verify-card">
+                <span class="verify-step">04</span>
+                <h3 class="verify-title">Live Change Alerts</h3>
+                <p class="verify-desc">Subscribers receive instant emails on any update.</p>
+            </div>
+        </div>
+
+        <!-- Deep Forest CTA Banner (Consistent with Home Page) -->
+        <div class="about-cta-banner">
+            <div class="cta-emblem-circle">
+                <img src="/images/brand/studify-icon.png" alt="Studify Emblem" class="cta-emblem-img" />
+            </div>
+
+            <div class="cta-banner-copy">
+                <span class="cta-kicker">Start Your Journey</span>
+                <h2 class="cta-title">Ready to Find Your Funded Degree Abroad?</h2>
+                <p class="cta-desc">
+                    Browse verified scholarships by country and degree level, or sign in to bookmark programs and receive deadline email alerts.
+                </p>
+            </div>
+
+            <div class="cta-banner-actions">
+                <a href="/scholarships" class="btn-studify-amber">Browse Scholarships</a>
+                <a href="/" class="cta-secondary-btn">Back to Home</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private int _countryCount;
+    private int _degreeLevelCount = AppConstants.DegreeLevels.All.Length;
+    private List<CountryShowcaseItemDto> _networkDestinations = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var filters = await ScholarshipService.GetFilterOptionsAsync();
+            var showcase = await ScholarshipService.GetHomeShowcaseAsync();
+
+            _countryCount = showcase.ActiveCountryCount > 0
+                ? showcase.ActiveCountryCount
+                : filters.Countries.Count;
+
+            if (filters.DegreeLevels.Count > 0)
+            {
+                _degreeLevelCount = filters.DegreeLevels.Count;
+            }
+
+            _networkDestinations = showcase.TopCountries;
+        }
+        catch
+        {
+            // Keep clean fallback display on transient errors
+        }
+    }
+
+    private string GetCountryUrl(string country) =>
+        Navigation.GetUriWithQueryParameters("/scholarships", new Dictionary<string, object?>
+        {
+            ["country"] = country
+        });
+}

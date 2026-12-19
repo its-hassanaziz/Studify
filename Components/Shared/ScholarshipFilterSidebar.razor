@@ -1,0 +1,403 @@
+<aside class="filter-sidebar" aria-label="Scholarship filters">
+    @if (ShowHeader)
+    {
+        <div class="sidebar-header">
+            <div class="sidebar-title-group">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                <h2 class="sidebar-title">Filters</h2>
+                @if (Criteria.ActiveFilterCount > 0)
+                {
+                    <span class="active-count-badge">@Criteria.ActiveFilterCount</span>
+                }
+            </div>
+
+            @if (Criteria.ActiveFilterCount > 0)
+            {
+                <button type="button" class="clear-all-btn" @onclick="HandleResetAsync">Clear all</button>
+            }
+        </div>
+    }
+
+    <!-- 1. Country Multi-Select with Real Flags -->
+    <div class="filter-group">
+        <button type="button"
+                class="filter-group-toggle"
+                aria-expanded="@_countryOpen"
+                @onclick="() => _countryOpen = !_countryOpen">
+            <span>Country</span>
+            <span class="group-meta">
+                @if (Criteria.Countries.Count > 0)
+                {
+                    <span class="group-selected-dot">@Criteria.Countries.Count</span>
+                }
+                <svg class="group-chevron @(_countryOpen ? "open" : "")" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </span>
+        </button>
+
+        @if (_countryOpen)
+        {
+            <div class="filter-group-body">
+                @if (Options.Countries.Count > 6)
+                {
+                    <div class="mini-search-wrap">
+                        <input id="sidebar-country-filter"
+                               name="countryFilter"
+                               type="text"
+                               class="mini-search-input"
+                               placeholder="Filter countries..."
+                               value="@_countryFilterText"
+                               @oninput="e => _countryFilterText = e.Value?.ToString() ?? string.Empty" />
+                    </div>
+                }
+
+                <div class="checkbox-list">
+                    @foreach (var country in FilteredCountries)
+                    {
+                        var isChecked = Criteria.Countries.Contains(country, StringComparer.OrdinalIgnoreCase);
+                        <label class="filter-checkbox-row @(isChecked ? "checked" : "")">
+                            <input type="checkbox"
+                                   checked="@isChecked"
+                                   @onchange="() => ToggleListValueAsync(Criteria.Countries, country)" />
+                            <CountryFlag Country="@country" CssClass="flag-sm" />
+                            <span class="checkbox-label-text">@country</span>
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- 2. Degree Level Multi-Select -->
+    <div class="filter-group">
+        <button type="button"
+                class="filter-group-toggle"
+                aria-expanded="@_degreeOpen"
+                @onclick="() => _degreeOpen = !_degreeOpen">
+            <span>Degree Level</span>
+            <span class="group-meta">
+                @if (Criteria.DegreeLevels.Count > 0)
+                {
+                    <span class="group-selected-dot">@Criteria.DegreeLevels.Count</span>
+                }
+                <svg class="group-chevron @(_degreeOpen ? "open" : "")" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </span>
+        </button>
+
+        @if (_degreeOpen)
+        {
+            <div class="filter-group-body">
+                <div class="checkbox-list">
+                    @foreach (var degree in Options.DegreeLevels)
+                    {
+                        var isChecked = Criteria.DegreeLevels.Contains(degree, StringComparer.OrdinalIgnoreCase);
+                        <label class="filter-checkbox-row @(isChecked ? "checked" : "")">
+                            <input type="checkbox"
+                                   checked="@isChecked"
+                                   @onchange="() => ToggleListValueAsync(Criteria.DegreeLevels, degree)" />
+                            <span class="checkbox-label-text">@degree</span>
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- 3. Scholarship Type Multi-Select -->
+    <div class="filter-group">
+        <button type="button"
+                class="filter-group-toggle"
+                aria-expanded="@_typeOpen"
+                @onclick="() => _typeOpen = !_typeOpen">
+            <span>Scholarship Type</span>
+            <span class="group-meta">
+                @if (Criteria.ScholarshipTypes.Count > 0)
+                {
+                    <span class="group-selected-dot">@Criteria.ScholarshipTypes.Count</span>
+                }
+                <svg class="group-chevron @(_typeOpen ? "open" : "")" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </span>
+        </button>
+
+        @if (_typeOpen)
+        {
+            <div class="filter-group-body">
+                <div class="checkbox-list">
+                    @foreach (var type in Options.ScholarshipTypes)
+                    {
+                        var isChecked = Criteria.ScholarshipTypes.Contains(type, StringComparer.OrdinalIgnoreCase);
+                        <label class="filter-checkbox-row @(isChecked ? "checked" : "")">
+                            <input type="checkbox"
+                                   checked="@isChecked"
+                                   @onchange="() => ToggleListValueAsync(Criteria.ScholarshipTypes, type)" />
+                            <span class="checkbox-label-text">@type</span>
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- 4. Field of Study Multi-Select -->
+    <div class="filter-group">
+        <button type="button"
+                class="filter-group-toggle"
+                aria-expanded="@_fieldOpen"
+                @onclick="() => _fieldOpen = !_fieldOpen">
+            <span>Field of Study</span>
+            <span class="group-meta">
+                @if (Criteria.FieldsOfStudy.Count > 0)
+                {
+                    <span class="group-selected-dot">@Criteria.FieldsOfStudy.Count</span>
+                }
+                <svg class="group-chevron @(_fieldOpen ? "open" : "")" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </span>
+        </button>
+
+        @if (_fieldOpen)
+        {
+            <div class="filter-group-body">
+                <div class="checkbox-list checkbox-list-scroll">
+                    @foreach (var field in Options.FieldsOfStudy)
+                    {
+                        var isChecked = Criteria.FieldsOfStudy.Contains(field, StringComparer.OrdinalIgnoreCase);
+                        <label class="filter-checkbox-row @(isChecked ? "checked" : "")">
+                            <input type="checkbox"
+                                   checked="@isChecked"
+                                   @onchange="() => ToggleListValueAsync(Criteria.FieldsOfStudy, field)" />
+                            <span class="checkbox-label-text">@field</span>
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- 5. Language Proficiency Pill Selector -->
+    <div class="filter-group">
+        <button type="button"
+                class="filter-group-toggle"
+                aria-expanded="@_languageOpen"
+                @onclick="() => _languageOpen = !_languageOpen">
+            <span>Language Proficiency</span>
+            <span class="group-meta">
+                @if (!string.IsNullOrWhiteSpace(Criteria.LanguageProficiency))
+                {
+                    <span class="group-selected-dot">1</span>
+                }
+                <svg class="group-chevron @(_languageOpen ? "open" : "")" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </span>
+        </button>
+
+        @if (_languageOpen)
+        {
+            <div class="filter-group-body">
+                <div class="language-pills">
+                    <button type="button"
+                            class="lang-pill @(string.IsNullOrWhiteSpace(Criteria.LanguageProficiency) ? "active" : "")"
+                            @onclick="() => SelectLanguageAsync(null)">
+                        Any
+                    </button>
+                    @foreach (var lang in Options.LanguageProficiencies)
+                    {
+                        var isSelected = string.Equals(Criteria.LanguageProficiency, lang, StringComparison.OrdinalIgnoreCase);
+                        <button type="button"
+                                class="lang-pill @(isSelected ? "active" : "")"
+                                @onclick="() => SelectLanguageAsync(isSelected ? null : lang)">
+                            @lang
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- 6. University & Deadline Window -->
+    <div class="filter-group filter-group-last">
+        <button type="button"
+                class="filter-group-toggle"
+                aria-expanded="@_moreOpen"
+                @onclick="() => _moreOpen = !_moreOpen">
+            <span>University &amp; Deadline</span>
+            <span class="group-meta">
+                @if (!string.IsNullOrWhiteSpace(Criteria.University) || Criteria.DeadlineBefore.HasValue || Criteria.IncludeExpired)
+                {
+                    <span class="group-selected-dot">&bull;</span>
+                }
+                <svg class="group-chevron @(_moreOpen ? "open" : "")" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </span>
+        </button>
+
+        @if (_moreOpen)
+        {
+            <div class="filter-group-body">
+                <label class="sub-field-label" for="sidebar-uni-input">Host University</label>
+                <div class="uni-input-row">
+                    <input id="sidebar-uni-input"
+                           name="university"
+                           type="text"
+                           class="sidebar-text-input"
+                           placeholder="e.g. Oxford, UBC, Tokyo"
+                           value="@_universityDraft"
+                           @oninput="e => _universityDraft = e.Value?.ToString() ?? string.Empty"
+                           @onkeydown="HandleUniversityKeyDown" />
+                    <button type="button" class="uni-apply-btn" @onclick="ApplyUniversityAsync">Go</button>
+                </div>
+
+                <label class="sub-field-label mt-3" for="sidebar-deadline-input">Deadline Before</label>
+                <input id="sidebar-deadline-input"
+                       name="deadlineBefore"
+                       type="date"
+                       class="sidebar-text-input"
+                       value="@(Criteria.DeadlineBefore?.ToString("yyyy-MM-dd"))"
+                       @onchange="HandleDeadlineDateChange" />
+
+                <div class="deadline-presets">
+                    <button type="button" class="preset-chip" @onclick="() => ApplyDeadlinePresetAsync(30)">Within 30d</button>
+                    <button type="button" class="preset-chip" @onclick="() => ApplyDeadlinePresetAsync(90)">Within 90d</button>
+                    @if (Criteria.DeadlineBefore.HasValue)
+                    {
+                        <button type="button" class="preset-chip preset-clear" @onclick="ClearDeadlineAsync">Clear</button>
+                    }
+                </div>
+
+                <label class="filter-checkbox-row mt-2 @(Criteria.IncludeExpired ? "checked" : "")">
+                    <input type="checkbox"
+                           checked="@Criteria.IncludeExpired"
+                           @onchange="ToggleIncludeExpiredAsync" />
+                    <span class="checkbox-label-text">Include past deadlines</span>
+                </label>
+            </div>
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public ScholarshipFilterOptionsDto Options { get; set; } = new();
+    [Parameter, EditorRequired] public ScholarshipFilterCriteria Criteria { get; set; } = new();
+    [Parameter] public bool ShowHeader { get; set; } = true;
+    [Parameter] public EventCallback<ScholarshipFilterCriteria> OnFiltersChanged { get; set; }
+    [Parameter] public EventCallback OnReset { get; set; }
+
+    private bool _countryOpen;
+    private bool _degreeOpen;
+    private bool _typeOpen;
+    private bool _fieldOpen;
+    private bool _languageOpen;
+    private bool _moreOpen;
+
+    private string _countryFilterText = string.Empty;
+    private string _universityDraft = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        _universityDraft = Criteria.University ?? string.Empty;
+    }
+
+    private IEnumerable<string> FilteredCountries =>
+        string.IsNullOrWhiteSpace(_countryFilterText)
+            ? Options.Countries
+            : Options.Countries.Where(c => c.Contains(_countryFilterText.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private async Task ToggleListValueAsync(List<string> list, string value)
+    {
+        var updated = Criteria.Clone();
+        var targetList = GetMatchingList(updated, list);
+
+        var existing = targetList.FirstOrDefault(x => x.Equals(value, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+            targetList.Remove(existing);
+        else
+            targetList.Add(value);
+
+        updated.Page = 1;
+        await OnFiltersChanged.InvokeAsync(updated);
+    }
+
+    private List<string> GetMatchingList(ScholarshipFilterCriteria updated, List<string> originalRef)
+    {
+        if (ReferenceEquals(originalRef, Criteria.Countries)) return updated.Countries;
+        if (ReferenceEquals(originalRef, Criteria.DegreeLevels)) return updated.DegreeLevels;
+        if (ReferenceEquals(originalRef, Criteria.FieldsOfStudy)) return updated.FieldsOfStudy;
+        return updated.ScholarshipTypes;
+    }
+
+    private async Task SelectLanguageAsync(string? lang)
+    {
+        var updated = Criteria.Clone();
+        updated.LanguageProficiency = lang;
+        updated.Page = 1;
+        await OnFiltersChanged.InvokeAsync(updated);
+    }
+
+    private async Task ApplyUniversityAsync()
+    {
+        var updated = Criteria.Clone();
+        updated.University = string.IsNullOrWhiteSpace(_universityDraft) ? null : _universityDraft.Trim();
+        updated.Page = 1;
+        await OnFiltersChanged.InvokeAsync(updated);
+    }
+
+    private async Task HandleUniversityKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await ApplyUniversityAsync();
+        }
+    }
+
+    private async Task HandleDeadlineDateChange(ChangeEventArgs e)
+    {
+        var updated = Criteria.Clone();
+        updated.DeadlineBefore = DateTime.TryParse(e.Value?.ToString(), out var date) ? date : null;
+        updated.Page = 1;
+        await OnFiltersChanged.InvokeAsync(updated);
+    }
+
+    private async Task ApplyDeadlinePresetAsync(int days)
+    {
+        var updated = Criteria.Clone();
+        updated.DeadlineBefore = DateTime.UtcNow.Date.AddDays(days);
+        updated.Page = 1;
+        await OnFiltersChanged.InvokeAsync(updated);
+    }
+
+    private async Task ClearDeadlineAsync()
+    {
+        var updated = Criteria.Clone();
+        updated.DeadlineBefore = null;
+        updated.Page = 1;
+        await OnFiltersChanged.InvokeAsync(updated);
+    }
+
+    private async Task ToggleIncludeExpiredAsync()
+    {
+        var updated = Criteria.Clone();
+        updated.IncludeExpired = !updated.IncludeExpired;
+        updated.Page = 1;
+        await OnFiltersChanged.InvokeAsync(updated);
+    }
+
+    private async Task HandleResetAsync()
+    {
+        _countryFilterText = string.Empty;
+        _universityDraft = string.Empty;
+        if (OnReset.HasDelegate)
+        {
+            await OnReset.InvokeAsync();
+        }
+    }
+}
