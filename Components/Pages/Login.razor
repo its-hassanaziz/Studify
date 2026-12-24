@@ -110,7 +110,7 @@
                     <span>or sign in with email</span>
                 </div>
 
-                <EditForm Model="_model" OnValidSubmit="HandleLoginAsync" class="auth-form">
+                <EditForm Model="_model" OnValidSubmit="HandleLoginAsync" OnInvalidSubmit="HandleInvalidLoginSubmit" class="auth-form">
                     <DataAnnotationsValidator />
 
                     <div class="auth-field">
@@ -120,7 +120,8 @@
                                class="auth-input"
                                placeholder="you@example.com"
                                autocomplete="email"
-                               @bind="_model.Email" />
+                               @bind="_model.Email"
+                               @bind:event="oninput" />
                         <ValidationMessage For="@(() => _model.Email)" />
                     </div>
 
@@ -135,7 +136,8 @@
                                    class="auth-input auth-input-password"
                                    placeholder="Enter your password"
                                    autocomplete="current-password"
-                                   @bind="_model.Password" />
+                                   @bind="_model.Password"
+                                   @bind:event="oninput" />
                             <button type="button"
                                     class="password-eye-btn"
                                     aria-label="@(_showPassword ? "Hide password" : "Show password")"
@@ -237,6 +239,13 @@
         {
             _isGoogleLoading = false;
         }
+    }
+
+    private void HandleInvalidLoginSubmit()
+    {
+        _successMessage = null;
+        _needsEmailVerification = false;
+        _errorMessage = "Please fix the highlighted fields before signing in.";
     }
 
     private async Task HandleLoginAsync()

@@ -92,15 +92,20 @@ window.studifyFirebase = (() => {
         const code = err?.code || '';
         switch (code) {
             case 'auth/invalid-credential':
+            case 'auth/invalid-login-credentials':
             case 'auth/wrong-password':
             case 'auth/user-not-found':
                 return 'Invalid email or password. Please double-check your credentials.';
             case 'auth/invalid-email':
+            case 'auth/missing-email':
                 return 'Please enter a valid email address.';
+            case 'auth/missing-password':
+                return 'Please enter your password.';
             case 'auth/email-already-in-use':
                 return 'An account with this email address already exists. Try signing in or using Google Sign-In.';
             case 'auth/weak-password':
-                return 'Password must be at least 6 characters long.';
+            case 'auth/password-does-not-meet-requirements':
+                return 'Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.';
             case 'auth/too-many-requests':
                 return 'Too many attempts detected. Please wait a moment before trying again.';
             case 'auth/popup-closed-by-user':
@@ -123,6 +128,63 @@ window.studifyFirebase = (() => {
             default:
                 return err?.message || 'Authentication failed. Please try again.';
         }
+    }
+
+    function validateLoginInput(email, password) {
+        const trimmedEmail = (email || '').trim();
+        if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+            return 'Please enter a valid email address.';
+        }
+        if (!password) {
+            return 'Password is required.';
+        }
+        if (!password.trim()) {
+            return 'Password cannot be blank or spaces only.';
+        }
+        if (password.length < 6) {
+            return 'Password must be at least 6 characters.';
+        }
+        if (password.length > 100) {
+            return 'Password cannot exceed 100 characters.';
+        }
+        return null;
+    }
+
+    function validateStrongPassword(password, email) {
+        if (!password) {
+            return 'Password is required.';
+        }
+        if (!password.trim()) {
+            return 'Password cannot be blank or spaces only.';
+        }
+        if (/\s/.test(password)) {
+            return 'Password cannot contain spaces.';
+        }
+        if (password.length > 100) {
+            return 'Password cannot exceed 100 characters.';
+        }
+
+        const missing = [];
+        if (password.length < 8) missing.push('at least 8 characters');
+        if (!/[A-Z]/.test(password)) missing.push('an uppercase letter (A-Z)');
+        if (!/[a-z]/.test(password)) missing.push('a lowercase letter (a-z)');
+        if (!/[0-9]/.test(password)) missing.push('a number (0-9)');
+        if (!/[^A-Za-z0-9\s]/.test(password)) missing.push('a special character (!@#$%^&*)');
+
+        if (missing.length === 1) {
+            return `Password must contain ${missing[0]}.`;
+        }
+        if (missing.length > 1) {
+            const last = missing.pop();
+            return `Password must contain ${missing.join(', ')} and ${last}.`;
+        }
+
+        const trimmedEmail = (email || '').trim();
+        if (trimmedEmail && password.toLowerCase().includes(trimmedEmail.toLowerCase())) {
+            return 'Password cannot contain your email address.';
+        }
+
+        return null;
     }
 
     function failResult(message, extra = {}) {
@@ -169,6 +231,11 @@ window.studifyFirebase = (() => {
         },
 
         signInWithEmail: async function (config, email, password, rememberMe) {
+            const validationError = validateLoginInput(email, password);
+            if (validationError) {
+                return failResult(validationError);
+            }
+
             try {
                 const { auth, authMod } = await getAuthInstance(config);
                 await authMod.setPersistence(
@@ -205,10 +272,26 @@ window.studifyFirebase = (() => {
         },
 
         registerWithEmail: async function (config, payload) {
+            const trimmedEmail = (payload?.email || '').trim();
+            const trimmedName = (payload?.fullName || '').trim();
+            const password = payload?.password || '';
+
+            if (!trimmedName) {
+                return failResult('Full Name is required.');
+            }
+            if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+                return failResult('Please enter a valid email address.');
+            }
+            const passwordError = validateStrongPassword(password, trimmedEmail);
+            if (passwordError) {
+                return failResult(passwordError);
+            }
+            if (payload?.confirmPassword !== undefined && password !== payload.confirmPassword) {
+                return failResult('Passwords do not match.');
+            }
+
             try {
                 const { auth, authMod } = await getAuthInstance(config);
-                const trimmedEmail = (payload?.email || '').trim();
-                const trimmedName = (payload?.fullName || '').trim();
 
                 const cred = await authMod.createUserWithEmailAndPassword(auth, trimmedEmail, payload?.password || '');
 
@@ -321,6 +404,11 @@ window.studifyFirebase = (() => {
         },
 
         confirmPasswordReset: async function (config, oobCode, newPassword) {
+            const passwordError = validateStrongPassword(newPassword, null);
+            if (passwordError) {
+                return failResult(passwordError);
+            }
+
             try {
                 const { auth, authMod } = await getAuthInstance(config);
                 await authMod.confirmPasswordReset(auth, (oobCode || '').trim(), newPassword || '');
@@ -339,6 +427,17 @@ window.studifyFirebase = (() => {
         },
 
         changePassword: async function (config, currentPassword, newPassword) {
+            if (!currentPassword) {
+                return failResult('Current Password is required.');
+            }
+            if (currentPassword === newPassword) {
+                return failResult('New password must be different from your current password.');
+            }
+            const passwordError = validateStrongPassword(newPassword, null);
+            if (passwordError) {
+                return failResult(passwordError);
+            }
+
             try {
                 const { auth, authMod } = await getAuthInstance(config);
                 const user = auth.currentUser;

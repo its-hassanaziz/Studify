@@ -3,14 +3,10 @@
 @rendermode InteractiveServer
 @using Microsoft.AspNetCore.Authorization
 @using System.Security.Claims
-@using Microsoft.Extensions.Options
-@using Studify.Common.Settings
 @inject IDashboardService DashboardService
 @inject IScholarshipService ScholarshipService
 @inject IUserService UserService
 @inject INotificationService NotificationService
-@inject IEmailSender EmailSender
-@inject IOptionsMonitor<EmailSettings> EmailSettingsMonitor
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -194,7 +190,7 @@ else
                 <button type="button" role="tab" aria-selected="@(_activeTab == "notifications")"
                         class="admin-tab-btn @(_activeTab == "notifications" ? "active" : "")"
                         @onclick='() => SwitchTab("notifications")'>
-                    Email Alerts &amp; Dispatch
+                    Email Alerts
                     <span class="tab-count">@_notifsResult.TotalCount</span>
                 </button>
             </div>
@@ -1106,44 +1102,16 @@ else
             }
 
             <!-- =====================================================
-                 TAB 5: EMAIL ALERTS LOG & MANUAL DISPATCH
+                 TAB 5: EMAIL ALERTS LOG
             ====================================================== -->
             @if (_activeTab == "notifications")
             {
-                var smtpCfg = EmailSettingsMonitor.CurrentValue;
-
-                <!-- Brevo SMTP Status Strip -->
-                <div class="smtp-status-card admin-panel @(EmailSender.IsSmtpConfigured ? "smtp-live" : "smtp-sim")">
-                    <div class="smtp-status-info">
-                        <div class="smtp-badge-row">
-                            <span class="smtp-indicator @(EmailSender.IsSmtpConfigured ? "ind-live" : "ind-sim")">
-                                @(EmailSender.IsSmtpConfigured ? "Brevo SMTP Active" : "Dev Simulation Mode")
-                            </span>
-                            <span class="smtp-host-chip">@(string.IsNullOrWhiteSpace(smtpCfg.Host) ? "Host not set" : $"{smtpCfg.Host}:{smtpCfg.Port}")</span>
-                            @if (!string.IsNullOrWhiteSpace(smtpCfg.FromEmail))
-                            {
-                                <span class="smtp-host-chip">From: @smtpCfg.FromEmail</span>
-                            }
-                        </div>
-                        <p class="panel-desc smtp-desc">
-                            @if (EmailSender.IsSmtpConfigured)
-                            {
-                                <span>Live transactional delivery is connected. Automated Welcome, Subscription, Deadline (7/3/1d), Update, and New-Award emails send via Brevo SMTP.</span>
-                            }
-                            else
-                            {
-                                <span>Add your Brevo <strong>UserName</strong>, <strong>Password</strong> (SMTP key), and verified <strong>FromEmail</strong> in <code>appsettings.json</code> (under <code>Email</code>) to start sending real emails.</span>
-                            }
-                        </p>
-                    </div>
-                </div>
-
-                <div class="dispatch-banner-card admin-panel mt-space">
+                <div class="dispatch-banner-card admin-panel">
                     <div>
-                        <span class="admin-eyebrow">Outbox Worker Trigger</span>
-                        <h2>Email Alerts Log &amp; Manual Dispatch</h2>
+                        <span class="admin-eyebrow">Outbox Monitor</span>
+                        <h2>Email Alerts Log</h2>
                         <p class="panel-desc">
-                            Run an immediate scan across closing-soon deadlines (7, 3, and 1 days), unpublished scholarship updates, and matching new awards, then dispatch queued emails via SMTP.
+                            Monitor delivery status for automated scholarship emails and resend any failed or pending notifications.
                         </p>
                         <div class="dispatch-metrics-line">
                             <span class="mini-pill tag-open">@_dashboard.EmailsSentLast30Days sent (last 30d)</span>
@@ -1157,14 +1125,8 @@ else
                         <button type="button"
                                 class="admin-btn-amber dispatch-btn"
                                 disabled="@_isDispatching"
-                                @onclick="TriggerManualDispatchAsync">
-                            @(_isDispatching ? "Scanning & Dispatching..." : "Run Dispatch Cycle Now")
-                        </button>
-                        <button type="button"
-                                class="admin-btn-outline btn-sm"
-                                disabled="@_isDispatching"
                                 @onclick="RetryFailedNotificationsAsync">
-                            Retry Failed Emails
+                            @(_isDispatching ? "Resending..." : "Resend Failed Emails")
                         </button>
                     </div>
                 </div>
@@ -1898,37 +1860,7 @@ else
         }
     }
 
-    // Notifications & Manual Dispatch Handlers
-    private async Task TriggerManualDispatchAsync()
-    {
-        if (_isDispatching) return;
-        _isDispatching = true;
-        _dispatchSummary = null;
-        try
-        {
-            var deadlines = await NotificationService.QueueDeadlineRemindersAsync();
-            var updates = await NotificationService.QueueScholarshipUpdateAlertsAsync();
-            var newScholarships = await NotificationService.QueueNewScholarshipAlertsAsync();
-            var sent = await NotificationService.DispatchPendingAsync(100);
-
-            _dispatchSummary =
-                $"Dispatch cycle complete: queued {deadlines} deadline reminder(s), {updates} update alert(s), and {newScholarships} new-scholarship alert(s); delivered {sent} email(s).";
-
-            _dashboard = await DashboardService.GetAdminDashboardAsync();
-            _notifPage = 1;
-            _notifsResult = await NotificationService.GetAllNotificationsAsync(_notifPage, 20);
-            ShowSuccess("Manual email dispatch cycle completed.");
-        }
-        catch (Exception ex)
-        {
-            ShowError(ex.Message);
-        }
-        finally
-        {
-            _isDispatching = false;
-        }
-    }
-
+    // Notifications Recovery Handler
     private async Task RetryFailedNotificationsAsync()
     {
         if (_isDispatching) return;

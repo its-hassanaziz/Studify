@@ -139,7 +139,7 @@
                         <span>or register with email</span>
                     </div>
 
-                    <EditForm Model="_model" OnValidSubmit="HandleRegisterAsync" class="auth-form">
+                    <EditForm Model="_model" OnValidSubmit="HandleRegisterAsync" OnInvalidSubmit="HandleInvalidRegisterSubmit" class="auth-form">
                         <DataAnnotationsValidator />
 
                         <div class="form-grid-2">
@@ -161,7 +161,8 @@
                                        class="auth-input"
                                        placeholder="you@example.com"
                                        autocomplete="email"
-                                       @bind="_model.Email" />
+                                       @bind="_model.Email"
+                                       @bind:event="oninput" />
                                 <ValidationMessage For="@(() => _model.Email)" />
                             </div>
                         </div>
@@ -173,9 +174,10 @@
                                     <input id="reg-password"
                                            type="@(_showPassword ? "text" : "password")"
                                            class="auth-input auth-input-password"
-                                           placeholder="Min. 6 characters"
+                                           placeholder="Min. 8 chars (A-z, 0-9, symbol)"
                                            autocomplete="new-password"
-                                           @bind="_model.Password" />
+                                           @bind="_model.Password"
+                                           @bind:event="oninput" />
                                     <button type="button"
                                             class="password-eye-btn"
                                             aria-label="@(_showPassword ? "Hide password" : "Show password")"
@@ -193,10 +195,13 @@
                                        class="auth-input"
                                        placeholder="Re-enter password"
                                        autocomplete="new-password"
-                                       @bind="_model.ConfirmPassword" />
+                                       @bind="_model.ConfirmPassword"
+                                       @bind:event="oninput" />
                                 <ValidationMessage For="@(() => _model.ConfirmPassword)" />
                             </div>
                         </div>
+
+                        <PasswordRequirements Password="@_model.Password" ConfirmPassword="@_model.ConfirmPassword" />
 
                         <div class="form-grid-3">
                             <div class="auth-field">
@@ -329,6 +334,12 @@
         {
             _isGoogleLoading = false;
         }
+    }
+
+    private void HandleInvalidRegisterSubmit()
+    {
+        _resendSuccessMessage = null;
+        _errorMessage = "Please check the highlighted fields and password requirements below.";
     }
 
     private async Task HandleRegisterAsync()

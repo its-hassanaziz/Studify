@@ -1101,16 +1101,18 @@ else
                                 </div>
                             }
 
-                            <EditForm Model="_passwordModel" OnValidSubmit="ChangePasswordAsync" class="studify-dash-form">
+                            <EditForm Model="_passwordModel" OnValidSubmit="ChangePasswordAsync" OnInvalidSubmit="HandleInvalidPasswordSubmit" class="studify-dash-form">
                                 <DataAnnotationsValidator />
 
                                 <div class="form-field">
                                     <label for="pw-current">Current Password <span class="req">*</span></label>
                                     <div class="pw-input-wrap">
-                                        <InputText id="pw-current"
-                                                   type="@(_showPasswords ? "text" : "password")"
-                                                   class="dash-input"
-                                                   @bind-Value="_passwordModel.CurrentPassword" />
+                                        <input id="pw-current"
+                                               type="@(_showPasswords ? "text" : "password")"
+                                               class="dash-input"
+                                               autocomplete="current-password"
+                                               @bind="_passwordModel.CurrentPassword"
+                                               @bind:event="oninput" />
                                         <button type="button"
                                                 class="pw-toggle"
                                                 @onclick="() => _showPasswords = !_showPasswords">
@@ -1122,22 +1124,28 @@ else
 
                                 <div class="form-field">
                                     <label for="pw-new">New Password <span class="req">*</span></label>
-                                    <InputText id="pw-new"
-                                               type="@(_showPasswords ? "text" : "password")"
-                                               class="dash-input"
-                                               placeholder="Minimum 6 characters"
-                                               @bind-Value="_passwordModel.NewPassword" />
+                                    <input id="pw-new"
+                                           type="@(_showPasswords ? "text" : "password")"
+                                           class="dash-input"
+                                           placeholder="Min. 8 chars (A-z, 0-9, symbol)"
+                                           autocomplete="new-password"
+                                           @bind="_passwordModel.NewPassword"
+                                           @bind:event="oninput" />
                                     <ValidationMessage For="() => _passwordModel.NewPassword" class="field-err" />
                                 </div>
 
                                 <div class="form-field">
                                     <label for="pw-confirm">Confirm New Password <span class="req">*</span></label>
-                                    <InputText id="pw-confirm"
-                                               type="@(_showPasswords ? "text" : "password")"
-                                               class="dash-input"
-                                               @bind-Value="_passwordModel.ConfirmNewPassword" />
+                                    <input id="pw-confirm"
+                                           type="@(_showPasswords ? "text" : "password")"
+                                           class="dash-input"
+                                           autocomplete="new-password"
+                                           @bind="_passwordModel.ConfirmNewPassword"
+                                           @bind:event="oninput" />
                                     <ValidationMessage For="() => _passwordModel.ConfirmNewPassword" class="field-err" />
                                 </div>
+
+                                <PasswordRequirements Password="@_passwordModel.NewPassword" ConfirmPassword="@_passwordModel.ConfirmNewPassword" />
 
                                 <div class="form-actions-end" style="justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
                                     <button type="button"
@@ -1707,6 +1715,12 @@ else
         ProjectId = FirebaseOptions.Value.ProjectId,
         AppId = FirebaseOptions.Value.AppId
     };
+
+    private void HandleInvalidPasswordSubmit()
+    {
+        _passwordFeedbackError = true;
+        _passwordFeedback = "Please fix the highlighted password errors below.";
+    }
 
     private async Task ChangePasswordAsync()
     {

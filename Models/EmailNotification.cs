@@ -2,8 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Studify.Models;
 
-// Log of every email alert sent by Studify.
-// Also used to make sure the same alert is never sent twice to the same student.
 public class EmailNotification
 {
     public int Id { get; set; }
@@ -25,18 +23,17 @@ public class EmailNotification
     [Required]
     public string Body { get; set; } = string.Empty;
 
-    // "Deadline", "Update", "NewScholarship", "Welcome", "Subscription"
     [Required]
     [MaxLength(50)]
     public string NotificationType { get; set; } = string.Empty;
 
-    // Unique key used to avoid duplicate alerts, e.g. "Deadline-7-12-5" (days-scholarshipId-userId)
+    
     [MaxLength(150)]
     public string? DedupKey { get; set; }
 
     public bool IsSent { get; set; }
 
-    // Number of send attempts (the worker gives up after 3 failures)
+
     public int AttemptCount { get; set; }
 
     [MaxLength(1000)]
